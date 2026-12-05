@@ -283,6 +283,7 @@
     .room-edit-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
     .room-edit-actions .spacer { flex: 1; }
     .room-edit-actions .mini-btn { height: 30px; padding: 0 10px; font-size: 12px; }
+    .room-head-btns { display: inline-flex; gap: 6px; }
 
     .hint { margin: 8px 2px 0; font-size: 12.5px; font-weight: 800; color: #0f766e; }
     .hint:empty { display: none; }
@@ -720,7 +721,11 @@
         <div class="block">
           <div class="block-head">
             <span class="label">방이름</span>
-            <button class="mini-btn" id="roomEditBtn" type="button" aria-controls="roomEditor" aria-expanded="false">편집</button>
+            <span class="room-head-btns">
+              <button class="mini-btn" id="roomEditBtn" type="button" aria-controls="roomEditor" aria-expanded="false">편집</button>
+              <button class="mini-btn on hidden" id="roomSaveBtn" type="button">저장</button>
+              <button class="mini-btn hidden" id="roomCancelBtn" type="button">취소</button>
+            </span>
           </div>
           <div class="chips" id="chipsRoom"></div>
           <div class="room-editor hidden" id="roomEditor">
@@ -734,8 +739,6 @@
             <div class="room-edit-actions">
               <button class="mini-btn" id="roomResetBtn" type="button">기본값</button>
               <span class="spacer"></span>
-              <button class="mini-btn" id="roomCancelBtn" type="button">취소</button>
-              <button class="mini-btn on" id="roomSaveBtn" type="button">저장</button>
             </div>
             <p class="hint" id="roomEditHint"></p>
           </div>
@@ -1447,10 +1450,14 @@
       var box = document.getElementById('chipsRoom');
       if (box) box.className = 'chips' + (open ? ' hidden' : '');
       if (els.roomEditBtn) {
-        els.roomEditBtn.className = 'mini-btn' + (open ? ' on' : '');
-        els.roomEditBtn.textContent = open ? '닫기' : '편집';
+        els.roomEditBtn.className = 'mini-btn' + (open ? ' hidden' : '');
+        els.roomEditBtn.textContent = '편집';
         els.roomEditBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
+      /* 편집 중에는 저장·취소를 라벨 옆(항상 보이는 자리)에 둔다 */
+      if (els.roomSaveBtn) els.roomSaveBtn.className = 'mini-btn on' + (open ? '' : ' hidden');
+      if (els.roomCancelBtn) els.roomCancelBtn.className = 'mini-btn' + (open ? '' : ' hidden');
+      setRoomSaving(false);
     }
 
     function openRoomEditor() {
