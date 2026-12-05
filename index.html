@@ -280,10 +280,7 @@
       border-radius: 10px;
     }
     .room-grid .room-input:last-child { grid-column: 1 / -1; }
-    .room-edit-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-    .room-edit-actions .spacer { flex: 1; }
-    .room-edit-actions .mini-btn { height: 30px; padding: 0 10px; font-size: 12px; }
-    .room-head-btns { display: inline-flex; gap: 6px; }
+    .room-head-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
     .hint { margin: 8px 2px 0; font-size: 12.5px; font-weight: 800; color: #0f766e; }
     .hint:empty { display: none; }
@@ -722,9 +719,10 @@
           <div class="block-head">
             <span class="label">방이름</span>
             <span class="room-head-btns">
-              <button class="mini-btn" id="roomEditBtn" type="button" aria-controls="roomEditor" aria-expanded="false">편집</button>
-              <button class="mini-btn on hidden" id="roomSaveBtn" type="button">저장</button>
+              <button class="mini-btn hidden" id="roomResetBtn" type="button">기본값</button>
               <button class="mini-btn hidden" id="roomCancelBtn" type="button">취소</button>
+              <button class="mini-btn on hidden" id="roomSaveBtn" type="button">저장</button>
+              <button class="mini-btn" id="roomEditBtn" type="button" aria-controls="roomEditor" aria-expanded="false">편집</button>
             </span>
           </div>
           <div class="chips" id="chipsRoom"></div>
@@ -735,10 +733,6 @@
               <input class="room-input" id="roomInput2" type="text" maxlength="20" placeholder="방이름 3" aria-label="방이름 3" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
               <input class="room-input" id="roomInput3" type="text" maxlength="20" placeholder="방이름 4" aria-label="방이름 4" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
               <input class="room-input" id="roomInput4" type="text" maxlength="20" placeholder="방이름 5" aria-label="방이름 5" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            </div>
-            <div class="room-edit-actions">
-              <button class="mini-btn" id="roomResetBtn" type="button">기본값</button>
-              <span class="spacer"></span>
             </div>
             <p class="hint" id="roomEditHint"></p>
           </div>
@@ -1455,6 +1449,7 @@
         els.roomEditBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
       /* 편집 중에는 저장·취소를 라벨 옆(항상 보이는 자리)에 둔다 */
+      if (els.roomResetBtn) els.roomResetBtn.className = 'mini-btn' + (open ? '' : ' hidden');
       if (els.roomSaveBtn) els.roomSaveBtn.className = 'mini-btn on' + (open ? '' : ' hidden');
       if (els.roomCancelBtn) els.roomCancelBtn.className = 'mini-btn' + (open ? '' : ' hidden');
       setRoomSaving(false);
