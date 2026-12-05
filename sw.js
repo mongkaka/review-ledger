@@ -48,10 +48,10 @@ self.addEventListener('fetch', function (event) {
   /* 2) 다른 주소(script.google.com · cdn.jsdelivr.net 등)는 그대로 통과 */
   if (url.origin !== self.location.origin) return;
 
-  /* 3) 화면 이동은 네트워크 우선 */
+  /* 3) 화면 이동은 네트워크 우선 (HTTP 캐시도 건너뛰어 새 버전이 바로 보이게) */
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'reload' })
         .then(function (res) {
           var copy = res.clone();
           caches.open(CACHE_NAME).then(function (cache) {
