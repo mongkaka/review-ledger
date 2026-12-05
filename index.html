@@ -686,13 +686,13 @@
         <div class="block">
           <span class="label">구입처</span>
           <div class="chips" id="chipsShop"></div>
-          <input class="hidden gap-top" id="shopCustom" type="text" placeholder="구입처 직접 입력" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input class="hidden gap-top" id="shopCustom" type="text" placeholder="구입처 직접 입력" enterkeyhint="done" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x1" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
 
         <div class="block">
           <span class="label">수량</span>
           <div class="chips" id="chipsQty"></div>
-          <input class="hidden gap-top" id="qtyCustom" type="number" inputmode="numeric" min="1" max="99" placeholder="수량 직접 입력" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input class="hidden gap-top" id="qtyCustom" type="number" inputmode="numeric" min="1" max="99" placeholder="수량 직접 입력" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x2" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
 
         <div class="block">
@@ -707,12 +707,12 @@
 
         <div class="block">
           <span class="label">가격</span>
-          <input id="entryPrice" type="text" inputmode="numeric" placeholder="19900" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input id="entryPrice" type="text" inputmode="numeric" placeholder="19900" enterkeyhint="next" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x3" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
 
         <div class="block">
           <span class="label">품목 (Item)</span>
-          <input id="entryItem" type="text" placeholder="상품명 입금자명" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input id="entryItem" type="text" placeholder="상품명 입금자명" enterkeyhint="next" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x4" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
 
         <div class="block">
@@ -728,15 +728,15 @@
           <div class="chips" id="chipsRoom"></div>
           <div class="room-editor hidden" id="roomEditor">
             <div class="room-grid" id="roomGrid">
-              <input class="room-input" id="roomInput0" type="text" maxlength="20" placeholder="방이름 1" aria-label="방이름 1" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-              <input class="room-input" id="roomInput1" type="text" maxlength="20" placeholder="방이름 2" aria-label="방이름 2" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-              <input class="room-input" id="roomInput2" type="text" maxlength="20" placeholder="방이름 3" aria-label="방이름 3" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-              <input class="room-input" id="roomInput3" type="text" maxlength="20" placeholder="방이름 4" aria-label="방이름 4" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-              <input class="room-input" id="roomInput4" type="text" maxlength="20" placeholder="방이름 5" aria-label="방이름 5" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput0" type="text" maxlength="20" placeholder="방이름 1" aria-label="방이름 1" enterkeyhint="next" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x5" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput1" type="text" maxlength="20" placeholder="방이름 2" aria-label="방이름 2" enterkeyhint="next" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x6" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput2" type="text" maxlength="20" placeholder="방이름 3" aria-label="방이름 3" enterkeyhint="next" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x7" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput3" type="text" maxlength="20" placeholder="방이름 4" aria-label="방이름 4" enterkeyhint="next" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x8" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput4" type="text" maxlength="20" placeholder="방이름 5" aria-label="방이름 5" enterkeyhint="done" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x9" autocorrect="off" autocapitalize="off" spellcheck="false">
             </div>
             <p class="hint" id="roomEditHint"></p>
           </div>
-          <input class="gap-top" id="entryRoom" type="text" placeholder="방이름" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <input class="gap-top" id="entryRoom" type="text" placeholder="방이름" enterkeyhint="done" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x10" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
 
         <div class="block">
@@ -755,7 +755,7 @@
 
       <form id="bulkForm" class="hidden" autocomplete="off">
         <span class="label">한 줄에 한 건씩 붙여넣기</span>
-        <textarea id="bulkText" placeholder="실배 14900 상품명 2 카비서 gos14789&#10;쿠팡 텍 19900 사과 1 제이더블 karuno11" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+        <textarea id="bulkText" placeholder="실배 14900 상품명 2 카비서 gos14789&#10;쿠팡 텍 19900 사과 1 제이더블 karuno11" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x11" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
         <p class="card-sub" style="margin-top:8px">
           맨 앞에 구입처 · <b>실배</b> · <b>텍</b> · <b>별</b> 키워드, 그다음 <b>가격</b>, 이어서 <b>품목</b>,
           <b>수량</b>, <b>방이름</b>, 맨 끝에 <b>계정</b> 순서예요. 날짜는 오늘로 들어갑니다.
@@ -783,11 +783,11 @@
           <div class="row-2">
             <label class="field">
               <span>날짜</span>
-              <input id="dateStr" type="text" inputmode="numeric" placeholder="예: 1202" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input id="dateStr" type="text" inputmode="numeric" placeholder="예: 1202" enterkeyhint="search" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x12" autocorrect="off" autocapitalize="off" spellcheck="false">
             </label>
             <label class="field">
               <span>입금액</span>
-              <input id="amountStr" type="text" inputmode="numeric" placeholder="예: 21000" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input id="amountStr" type="text" inputmode="numeric" placeholder="예: 21000" enterkeyhint="search" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x13" autocorrect="off" autocapitalize="off" spellcheck="false">
             </label>
           </div>
 
@@ -798,7 +798,7 @@
 
           <label class="field">
             <span>입금자명 · 상품명 · 방이름</span>
-            <input id="nameStr" type="text" placeholder="예: 입금자명 또는 상품명 일부" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input id="nameStr" type="text" placeholder="예: 입금자명 또는 상품명 일부" enterkeyhint="search" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x14" autocorrect="off" autocapitalize="off" spellcheck="false">
           </label>
         </div>
 
@@ -855,12 +855,12 @@
 
       <label class="field">
         <span>웹앱 주소 (GAS_URL)</span>
-        <input id="gasUrlInput" type="text" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        <input id="gasUrlInput" type="text" inputmode="url" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x15" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
       </label>
 
       <label class="field">
         <span>접속 키 (선택 · 서버에 키를 넣었을 때만)</span>
-        <input id="apiTokenInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="비워 두면 안 씀">
+        <input id="apiTokenInput" type="text" autocomplete="nope" aria-autocomplete="none" data-form-type="other" data-lpignore="true" name="rl_x16" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="비워 두면 안 씀">
       </label>
 
       <div class="btn-row gap-top">
