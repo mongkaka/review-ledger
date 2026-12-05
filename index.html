@@ -1,0 +1,2447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="description" content="리뷰 장부 · 장부 입력 / 제출·입금확인 / 대기 목록">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="리뷰장부">
+  <title>리뷰 장부 · 제출/입금확인</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #1a73e8;
+      --primary-dark: #155ec0;
+      --primary-soft: #e8f0fe;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --yellow-bg: #fef3c7;
+      --yellow-text: #92400e;
+      --purple-bg: #f3e8ff;
+      --purple-text: #6b21a8;
+      --gray-bg: #f3f4f6;
+      --gray-text: #374151;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --room-bg: #ffedd5;
+      --room-text: #c2410c;
+      --room-line: #fb923c;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #3b82f6;
+        --primary-dark: #2563eb;
+        --primary-soft: #1e3a8a;
+        --green: #22c55e;
+        --green-dark: #16a34a;
+        --green-bg: #14532d;
+        --green-text: #bbf7d0;
+        --yellow-bg: #78350f;
+        --yellow-text: #fde68a;
+        --purple-bg: #581c87;
+        --purple-text: #e9d5ff;
+        --gray-bg: #334155;
+        --gray-text: #e2e8f0;
+        --red-bg: #7f1d1d;
+        --red-text: #fecaca;
+        --room-bg: #7c2d12;
+        --room-text: #fed7aa;
+        --room-line: #ea580c;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+                   "Noto Sans KR", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    /* ── 상단 : 제목 + 오늘 요약 + 탭 ── */
+    .appbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 10px 14px 8px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .brandline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brandline h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+    .summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+      white-space: nowrap;
+    }
+    .summary-pill .pill-label { color: var(--primary); font-weight: 800; }
+    .summary-pill .pill-value { color: var(--text); }
+    .refresh-btn {
+      border: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--gray-bg);
+      color: var(--gray-text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      line-height: 1;
+    }
+    .refresh-btn[disabled] { opacity: .5; }
+
+    .tabs { display: flex; gap: 6px; margin-top: 8px; }
+    .tab {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 48px;
+      padding: 0 4px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      font-family: inherit;
+      color: var(--muted);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .tab.on {
+      color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(26, 115, 232, .22);
+    }
+
+    .panel-page { padding: 12px 14px 30px; }
+    .panel-page[hidden] { display: none; }
+
+    /* ── 공통 카드 ── */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .03);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .card-sub { margin: 4px 0 12px; font-size: 12.5px; color: var(--muted); }
+
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: inherit;
+      color: var(--gray-text);
+      background: var(--gray-bg);
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-btn.on { color: #fff; background: var(--primary); }
+
+    .block { margin-bottom: 13px; }
+    .block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .label {
+      display: block;
+      margin: 0 0 6px 2px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: -0.1px;
+    }
+    .block-head .label { margin-bottom: 0; }
+
+    /* ── 입력칸 ── */
+    input[type="text"], input[type="number"], input[type="date"], textarea {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16.5px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      appearance: none;
+    }
+    input::placeholder, textarea::placeholder { color: #b3b8c2; font-weight: 500; }
+    input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26, 115, 232, .13); }
+    textarea { min-height: 150px; line-height: 1.55; resize: vertical; }
+    .hidden { display: none !important; }
+    .gap-top { margin-top: 8px; }
+
+    /* ── 칩 ── */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      min-width: 44px;
+      padding: 0 13px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      font-family: inherit;
+      color: var(--gray-text);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .12s ease, color .12s ease, border-color .12s ease, transform .06s ease;
+    }
+    .chip-btn:active { transform: scale(.97); }
+    .chip-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .hint { margin: 8px 2px 0; font-size: 12.5px; font-weight: 800; color: #0f766e; }
+    .hint:empty { display: none; }
+
+    /* ── 저장 ── */
+    .savebar { position: sticky; bottom: 0; z-index: 15; padding: 6px 0 10px; }
+    .save-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 56px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      font-family: inherit;
+      color: #fff;
+      background: var(--primary);
+      border: 0;
+      border-radius: 15px;
+      box-shadow: 0 6px 16px rgba(26, 115, 232, .24);
+      cursor: pointer;
+    }
+    .save-btn:active { background: var(--primary-dark); }
+    .save-btn[disabled] { opacity: .6; }
+    .save-note {
+      margin: 8px 2px 0;
+      min-height: 18px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--green-text);
+      text-align: center;
+      white-space: pre-line;
+      word-break: break-all;
+    }
+    .save-note.err { color: var(--red-text); }
+
+    .spinner {
+      display: none;
+      width: 15px;
+      height: 15px;
+      margin-right: 7px;
+      border: 2px solid rgba(255, 255, 255, .45);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .busy .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── 조회 폼 ── */
+    .form-grid { display: flex; flex-direction: column; gap: 9px; }
+    .row-2 { display: flex; gap: 9px; }
+    .row-2 > * { flex: 1 1 0; min-width: 0; }
+    .field { display: block; }
+    .field > span {
+      display: block;
+      margin: 0 0 5px 2px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .price-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 2px 0 2px;
+      flex-wrap: wrap;
+    }
+    .price-mode-row .label { margin: 0; }
+    .mini-pills { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+    .mini-pill {
+      height: 34px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: inherit;
+      color: var(--muted);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-pill.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 50px;
+      padding: 0 16px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      font-family: inherit;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn[disabled] { opacity: .55; }
+    .btn-primary { flex: 2 1 0; color: #fff; background: var(--primary); }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-secondary { flex: 1 1 0; color: var(--gray-text); background: var(--gray-bg); }
+
+    .seg-group { display: flex; gap: 6px; margin-bottom: 8px; }
+    .seg-btn {
+      flex: 1 1 0;
+      height: 48px;
+      font-size: 14px;
+      font-weight: 800;
+      font-family: inherit;
+      color: var(--muted);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    /* ── 결과 ── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 2px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: -0.2px;
+    }
+    .status-bar b { color: var(--text); }
+    .status-bar:empty { display: none; }
+
+    .cards { display: flex; flex-direction: column; gap: 10px; }
+
+    .item-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .03);
+    }
+    .item-card.is-done { border-color: #86efac; background: rgba(220, 252, 231, .28); }
+    .item-card.is-overdue { border-color: #f87171; background: #fef2f2; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 5px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 800;
+      border-radius: 999px;
+      background: var(--gray-bg);
+      color: var(--gray-text);
+      white-space: nowrap;
+      letter-spacing: -0.2px;
+    }
+    .badge.date { background: var(--primary-soft); color: var(--primary); }
+    .badge.qty { background: var(--yellow-bg); color: var(--yellow-text); }
+    .badge.room {
+      background: var(--room-bg);
+      color: var(--room-text);
+      border: 1.5px solid var(--room-line);
+      font-weight: 800;
+    }
+    .badge.rtype { background: var(--green-bg); color: var(--green-text); }
+    .badge.prepay { background: var(--yellow-bg); color: var(--yellow-text); }
+    .badge.account { background: var(--purple-bg); color: var(--purple-text); }
+    .badge.done { background: var(--green-bg); color: var(--green-text); }
+    .badge.warn { background: #fee2e2; color: #dc2626; }
+
+    .item-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      line-height: 1.35;
+      word-break: break-all;
+    }
+
+    .price-box {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--gray-bg);
+      border-radius: 12px;
+    }
+    .price-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .price-col .p-label { font-size: 11px; font-weight: 800; color: var(--muted); }
+    .price-col .p-val { font-size: 16px; font-weight: 800; letter-spacing: -0.4px; }
+
+    .card-actions { display: flex; flex-direction: column; gap: 6px; }
+    .act-row-3 { display: flex; gap: 6px; }
+    .act-row-2 { display: flex; gap: 6px; }
+    .split-wrap { display: flex; }
+    .split-wrap > * { flex: 1 1 0; }
+
+    .act-btn {
+      flex: 1 1 0;
+      min-height: 44px;
+      padding: 8px 6px;
+      font-size: 13.5px;
+      font-weight: 800;
+      font-family: inherit;
+      letter-spacing: -0.3px;
+      color: var(--text);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .act-btn[disabled] { opacity: .55; }
+    .act-btn.on-prepay { background: var(--yellow-bg); border-color: #f59e0b; color: var(--yellow-text); }
+    .act-btn.on-review { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .act-btn.done-btn { background: var(--green); border-color: var(--green); color: #fff; }
+    .act-btn.is-done-btn { background: var(--card); border-color: #86efac; color: var(--green-text); }
+    .act-btn.split-btn {
+      background: var(--room-bg);
+      border-color: var(--room-line);
+      color: var(--room-text);
+    }
+    .act-btn.type-btn { font-size: 12.5px; color: var(--muted); background: var(--gray-bg); border: 0; min-height: 38px; }
+
+    .rtype-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 8px;
+      background: var(--gray-bg);
+      border-radius: 11px;
+    }
+    .rtype-opt {
+      flex: 0 0 auto;
+      min-height: 34px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .rtype-opt.active { color: #fff; background: var(--primary); border-color: var(--primary); }
+
+    .meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .empty, .error {
+      padding: 26px 16px;
+      margin: 6px 0;
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      background: var(--card);
+      border: 1.5px dashed var(--border);
+      border-radius: 16px;
+      white-space: pre-line;
+    }
+    .error { color: var(--red-text); background: var(--red-bg); border: 0; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      max-width: 92vw;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(17, 24, 39, .93);
+      border-radius: 999px;
+      z-index: 60;
+      opacity: 0;
+      transition: opacity .2s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    footer.foot { padding: 2px 2px 12px; font-size: 11.5px; color: #9ca3af; text-align: center; }
+
+    /* ── ⚙️ 설정 버튼 · 설정 시트 ── */
+    .brand-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .gear-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+      font-family: inherit;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .gear-btn:active { background: var(--gray-bg); }
+
+    .sheet-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(17, 24, 39, .45);
+    }
+    .sheet-mask[hidden] { display: none; }
+    .sheet-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, .2);
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sheet-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+    .sheet-card .field { margin-top: 10px; }
+    .sheet-status { margin: 8px 2px 0; font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: pre-line; }
+    .sheet-status.ok { color: var(--green-dark); }
+    .sheet-status.err { color: var(--red-text); }
+    .sheet-note { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="appbar" id="appbar">
+    <div class="brandline">
+      <h1>📒 리뷰 장부</h1>
+      <div class="brand-right">
+        <div class="summary-pill">
+          <span class="pill-label">오늘</span>
+          <span class="pill-value" id="todaySummary">불러오는 중…</span>
+          <button class="refresh-btn" id="summaryRefreshBtn" type="button" title="금일 요약 새로고침">↻</button>
+        </div>
+        <button class="gear-btn" id="gearBtn" type="button" title="설정" aria-label="설정">⚙️</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" id="tabEntry" type="button" role="tab" aria-selected="true" data-tab="entry">📝 장부 입력</button>
+      <button class="tab" id="tabCheck" type="button" role="tab" aria-selected="false" data-tab="check">🔍 제출/입금확인</button>
+      <button class="tab" id="tabWaiting" type="button" role="tab" aria-selected="false" data-tab="wait">⏳ 대기 목록</button>
+    </nav>
+  </header>
+
+  <!-- ══════════ 탭 1 : 장부 입력 ══════════ -->
+  <section class="panel-page" id="panelEntry">
+    <div class="card">
+      <div class="card-head">
+        <h2>장부 입력</h2>
+        <button class="mini-btn" id="bulkToggle" type="button">한줄 복붙</button>
+      </div>
+      <p class="card-sub">칩으로 고르면 시트 맨 아래 행에 그대로 들어가요.</p>
+
+      <form id="entryForm" autocomplete="off">
+        <div class="block">
+          <div class="block-head">
+            <span class="label">날짜</span>
+            <button class="mini-btn" id="todayBtn" type="button">오늘</button>
+          </div>
+          <input id="entryDate" type="date" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="block">
+          <span class="label">구입처</span>
+          <div class="chips" id="chipsShop"></div>
+          <input class="hidden gap-top" id="shopCustom" type="text" placeholder="구입처 직접 입력" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="block">
+          <span class="label">수량</span>
+          <div class="chips" id="chipsQty"></div>
+          <input class="hidden gap-top" id="qtyCustom" type="number" inputmode="numeric" min="1" max="99" placeholder="수량 직접 입력" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="block">
+          <span class="label">종류</span>
+          <div class="chips" id="chipsDelivery"></div>
+        </div>
+
+        <div class="block">
+          <span class="label">리뷰종류</span>
+          <div class="chips" id="chipsReview"></div>
+        </div>
+
+        <div class="block">
+          <span class="label">가격</span>
+          <input id="entryPrice" type="text" inputmode="numeric" placeholder="19900" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="block">
+          <span class="label">품목 (Item)</span>
+          <input id="entryItem" type="text" placeholder="상품명 입금자명" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="block">
+          <span class="label">방이름</span>
+          <div class="chips" id="chipsRoom"></div>
+          <input class="gap-top" id="entryRoom" type="text" placeholder="방이름" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div class="block">
+          <span class="label">계정</span>
+          <div class="chips" id="chipsAccount"></div>
+          <p class="hint" id="accountHint"></p>
+        </div>
+
+        <div class="savebar">
+          <button class="save-btn" id="saveBtn" type="submit">
+            <span class="spinner"></span><span id="saveLabel">시트에 저장</span>
+          </button>
+          <p class="save-note" id="saveNote"></p>
+        </div>
+      </form>
+
+      <form id="bulkForm" class="hidden" autocomplete="off">
+        <span class="label">한 줄에 한 건씩 붙여넣기</span>
+        <textarea id="bulkText" placeholder="실배 14900 상품명 2 카비서 gos14789&#10;쿠팡 텍 19900 사과 1 제이더블 karuno11" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+        <p class="card-sub" style="margin-top:8px">
+          맨 앞에 구입처 · <b>실배</b> · <b>텍</b> · <b>별</b> 키워드, 그다음 <b>가격</b>, 이어서 <b>품목</b>,
+          <b>수량</b>, <b>방이름</b>, 맨 끝에 <b>계정</b> 순서예요. 날짜는 오늘로 들어갑니다.
+        </p>
+        <div class="savebar">
+          <button class="save-btn" id="bulkSaveBtn" type="submit">
+            <span class="spinner"></span><span id="bulkLabel">여러 줄 저장</span>
+          </button>
+          <p class="save-note" id="bulkNote"></p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ══════════ 탭 2 : 제출/입금확인 ══════════ -->
+  <section class="panel-page" id="panelCheck" hidden>
+    <div class="card">
+      <div class="card-head">
+        <h2>제출/입금확인</h2>
+      </div>
+      <p class="card-sub">조회를 누를 때만 시트에서 찾아요 · 금액은 고른 기준 +0 ~ +2,000원</p>
+
+      <form id="searchForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="row-2">
+            <label class="field">
+              <span>날짜</span>
+              <input id="dateStr" type="text" inputmode="numeric" placeholder="예: 1202" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>입금액</span>
+              <input id="amountStr" type="text" inputmode="numeric" placeholder="예: 21000" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            </label>
+          </div>
+
+          <div class="price-mode-row">
+            <span class="label">입금액 비교 기준</span>
+            <div class="mini-pills" id="priceModePills"></div>
+          </div>
+
+          <label class="field">
+            <span>입금자명 · 상품명 · 방이름</span>
+            <input id="nameStr" type="text" placeholder="예: 입금자명 또는 상품명 일부" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="searchResetBtn" type="button">초기화</button>
+          <button class="btn btn-primary" id="searchBtn" type="submit">
+            <span class="spinner"></span><span id="searchLabel">조회</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="status-bar" id="searchStatus"></div>
+    <div class="cards" id="searchResults">
+      <div class="empty">조건을 넣고 <b>조회</b>를 눌러 주세요.</div>
+    </div>
+    <footer class="foot">입금액은 고른 기준(원금 / 최종금액) +0 ~ +2,000원 범위로 찾아요</footer>
+  </section>
+
+  <!-- ══════════ 탭 3 : 대기 목록 ══════════ -->
+  <section class="panel-page" id="panelWaiting" hidden>
+    <div class="card">
+      <div class="card-head">
+        <h2>대기 목록</h2>
+      </div>
+      <p class="card-sub">조회를 누를 때만 시트에서 오래된 순으로 불러와요</p>
+
+      <div class="seg-group" id="waitTypeSegs"></div>
+      <div class="seg-group" id="kabiseoSegs"></div>
+      <div class="seg-group" id="coupangSegs"></div>
+      <div class="seg-group" id="naverSegs"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="waitSearchBtn" type="button">
+          <span class="spinner"></span><span id="waitLabel">대기 목록 조회</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="waitStatus"></div>
+    <div class="cards" id="waitResults">
+      <div class="empty">구분을 고르고 <b>대기 목록 조회</b>를 눌러 주세요.</div>
+    </div>
+  </section>
+
+  <!-- ══════════ ⚙️ 설정 ══════════ -->
+  <div class="sheet-mask" id="sheetMask" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">⚙️ 설정</h2>
+        <button class="mini-btn" id="sheetCloseBtn" type="button">닫기</button>
+      </div>
+      <p class="card-sub" style="margin-bottom:4px">장부 시트에 연결하는 Apps Script 웹앱 주소예요. 그대로 두면 됩니다.</p>
+
+      <label class="field">
+        <span>웹앱 주소 (GAS_URL)</span>
+        <input id="gasUrlInput" type="text" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+      </label>
+
+      <label class="field">
+        <span>접속 키 (선택 · 서버에 키를 넣었을 때만)</span>
+        <input id="apiTokenInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="비워 두면 안 씀">
+      </label>
+
+      <div class="btn-row gap-top">
+        <button class="btn btn-secondary" id="sheetPingBtn" type="button">연결 테스트</button>
+        <button class="btn btn-primary" id="sheetSaveBtn" type="button">저장</button>
+      </div>
+      <p class="sheet-status" id="sheetStatus"></p>
+      <p class="sheet-note">앱처럼 쓰려면 Chrome 오른쪽 위 ⋮ → <b>앱 설치</b>(또는 홈 화면에 추가)를 눌러 주세요.<br>웹앱 주소는 설치한 앱에서만 쓰입니다.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ══════════════════════════════════════════════════════════════
+     *  0. 공통
+     * ══════════════════════════════════════════════════════════════ */
+    var els = {
+      tabEntry: document.getElementById('tabEntry'),
+      tabCheck: document.getElementById('tabCheck'),
+      tabWaiting: document.getElementById('tabWaiting'),
+      panelEntry: document.getElementById('panelEntry'),
+      panelCheck: document.getElementById('panelCheck'),
+      panelWaiting: document.getElementById('panelWaiting'),
+
+      todaySummary: document.getElementById('todaySummary'),
+      summaryRefreshBtn: document.getElementById('summaryRefreshBtn'),
+
+      bulkToggle: document.getElementById('bulkToggle'),
+      entryForm: document.getElementById('entryForm'),
+      bulkForm: document.getElementById('bulkForm'),
+      entryDate: document.getElementById('entryDate'),
+      todayBtn: document.getElementById('todayBtn'),
+      shopCustom: document.getElementById('shopCustom'),
+      qtyCustom: document.getElementById('qtyCustom'),
+      entryPrice: document.getElementById('entryPrice'),
+      entryItem: document.getElementById('entryItem'),
+      entryRoom: document.getElementById('entryRoom'),
+      accountHint: document.getElementById('accountHint'),
+      saveBtn: document.getElementById('saveBtn'),
+      saveLabel: document.getElementById('saveLabel'),
+      saveNote: document.getElementById('saveNote'),
+      bulkText: document.getElementById('bulkText'),
+      bulkSaveBtn: document.getElementById('bulkSaveBtn'),
+      bulkLabel: document.getElementById('bulkLabel'),
+      bulkNote: document.getElementById('bulkNote'),
+
+      searchForm: document.getElementById('searchForm'),
+      dateStr: document.getElementById('dateStr'),
+      amountStr: document.getElementById('amountStr'),
+      nameStr: document.getElementById('nameStr'),
+      priceModePills: document.getElementById('priceModePills'),
+      searchBtn: document.getElementById('searchBtn'),
+      searchLabel: document.getElementById('searchLabel'),
+      searchResetBtn: document.getElementById('searchResetBtn'),
+      searchStatus: document.getElementById('searchStatus'),
+      searchResults: document.getElementById('searchResults'),
+
+      priceModePills: document.getElementById('priceModePills'),
+      waitTypeSegs: document.getElementById('waitTypeSegs'),
+      kabiseoSegs: document.getElementById('kabiseoSegs'),
+      coupangSegs: document.getElementById('coupangSegs'),
+      naverSegs: document.getElementById('naverSegs'),
+      waitSearchBtn: document.getElementById('waitSearchBtn'),
+      waitLabel: document.getElementById('waitLabel'),
+      waitStatus: document.getElementById('waitStatus'),
+      waitResults: document.getElementById('waitResults'),
+
+      toast: document.getElementById('toast'),
+
+      gearBtn: document.getElementById('gearBtn'),
+      sheetMask: document.getElementById('sheetMask'),
+      sheetCloseBtn: document.getElementById('sheetCloseBtn'),
+      gasUrlInput: document.getElementById('gasUrlInput'),
+      apiTokenInput: document.getElementById('apiTokenInput'),
+      sheetPingBtn: document.getElementById('sheetPingBtn'),
+      sheetSaveBtn: document.getElementById('sheetSaveBtn'),
+      sheetStatus: document.getElementById('sheetStatus')
+    };
+
+    /* 칩 값 — 장부 입력 */
+    var SHOPS = ['쿠팡', '네이버', '지마켓', '11번가', '롯데온', '오늘의집',
+                 '지그재그', '토스', '카톡', '컬리', '무신사', '기타(직접입력)'];
+    var QTYS = ['1', '2', '3', '4', '직접입력'];
+    var DELIVERIES = ['빈박스', '실배송', '회수'];
+    var REVIEW_TYPES = [
+      { label: '채팅확인', value: '채팅확인' },
+      { label: '텍스트', value: '텍스트' },
+      { label: '짧은텍스트', value: '짧은텍스트' },
+      { label: '긴텍스트', value: '긴 텍스트' },
+      { label: '별점', value: '별점' },
+      { label: '포토+텍', value: '포토+텍' },
+      { label: '포토+긴텍', value: '포토+긴텍' },
+      { label: '포토+간단텍', value: '포토+간단텍' }
+    ];
+    var ROOM_CHIPS = ['카비서', '리프', '새싹체험', '원탑', '구름'];
+    var ACCOUNTS = ['선택안함', 'sisiod', 'gos14789', 'karuno11', '양쪽(공통)'];
+    var PREPAY_OPTIONS = ['원금만', '리뷰비만', '원금/리뷰비'];
+
+    var state = {
+      tab: 'entry',
+      bulk: false,
+      priceMode: 'total',
+      searchLoading: false,
+      waitLoading: false,
+      pills: [],
+      waitBtns: [],
+      kabBtns: [],
+      coupBtns: [],
+      naverBtns: [],
+      waitType: 'review',
+      kabiseo: 'exclude',
+      coupang: 'exclude',
+      naver: 'exclude',
+      searchItems: [],
+      waitItems: [],
+      saving: false,
+      bulkSaving: false,
+      summaryLoading: false
+    };
+
+    var entryState = {
+      shop: '쿠팡',
+      shopCustom: false,
+      qty: '1',
+      qtyCustom: false,
+      delivery: '빈박스',
+      review: '채팅확인',
+      account: '',
+      accountAuto: false
+    };
+
+    var toastTimer = null;
+
+    function money(n) {
+      var v = Number(n);
+      if (!isFinite(v)) return '0';
+      return v.toLocaleString('ko-KR');
+    }
+
+    function el(tag, cls, text) {
+      var node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function clearNode(node) {
+      if (!node) return;
+      while (node.children && node.children.length) node.removeChild(node.children[0]);
+      node.textContent = '';
+    }
+
+    function showToast(message) {
+      if (!els.toast) return;
+      els.toast.textContent = message;
+      els.toast.className = 'toast show';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { els.toast.className = 'toast'; }, 2600);
+    }
+
+    function setBusy(btn, labelEl, busy, busyText, idleText) {
+      if (btn) btn.disabled = !!busy;
+      if (btn) btn.className = btn.className.replace(/\s*busy\b/g, '') + (busy ? ' busy' : '');
+      if (labelEl) labelEl.textContent = busy ? busyText : idleText;
+    }
+
+    function inList(list, value) {
+      for (var i = 0; i < list.length; i++) if (list[i] === value) return true;
+      return false;
+    }
+
+    function todaySeoul() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(new Date());
+      } catch (err) {
+        var d = new Date();
+        var m = d.getMonth() + 1;
+        var day = d.getDate();
+        return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  0-1. 서버 호출
+     *   ① 앱스 스크립트 안에서 열린 경우 : 기존 google.script.run 그대로
+     *   ② 외부 PWA(GitHub Pages) : 웹앱에 { fn, args } JSON POST
+     * ══════════════════════════════════════════════════════════════ */
+    var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwNdWY6WgWKlIPZ8G256oLvxoGET62qK3ftFlSl88wBUpEdgQxLTNAqSAET616H8NvBUA/exec';
+    var LS_GAS_URL = 'rl_gas_url';
+    var LS_API_TOKEN = 'rl_api_token';
+
+    function lsGet(key) {
+      try { return localStorage.getItem(key) || ''; } catch (err) { return ''; }
+    }
+
+    function lsSet(key, value) {
+      try { localStorage.setItem(key, value); return true; } catch (err) { return false; }
+    }
+
+    function gasUrl() {
+      var v = String(lsGet(LS_GAS_URL)).trim();
+      return v || DEFAULT_GAS_URL;
+    }
+
+    function apiToken() {
+      return String(lsGet(LS_API_TOKEN)).trim();
+    }
+
+    /* google.script.run 한 곳으로 모음 — 미리보기(google 없음)에서도 화면이 죽지 않게 */
+    function callServer(fnName, args, onOk, onFail) {
+      var run = (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
+
+      /* ① 앱스 스크립트 안 */
+      if (run) {
+        var handler = run.withSuccessHandler(onOk).withFailureHandler(onFail);
+        var fn = handler[fnName];
+        if (typeof fn !== 'function') {
+          if (onFail) onFail({ message: '서버 함수를 찾지 못했어요: ' + fnName });
+          return;
+        }
+        fn.apply(handler, args || []);
+        return;
+      }
+
+      /* ② 외부 PWA */
+      var url = gasUrl();
+      if (!url) {
+        if (onFail) onFail({ message: '웹앱 주소가 없어요. ⚙️ 설정에서 넣어 주세요.' });
+        return;
+      }
+
+      var payload = { fn: fnName, args: args || [] };
+      var token = apiToken();
+      if (token) payload.token = token;
+
+      postJson(url, payload, 60000, onOk, onFail);
+    }
+
+    function postJson(url, payload, timeoutMs, onOk, onFail) {
+      var opts = {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload || {}),
+        redirect: 'follow',
+        cache: 'no-store',
+        credentials: 'omit'
+      };
+
+      var ctrl = null;
+      var timer = null;
+      var finished = false;
+
+      if (typeof AbortController === 'function') {
+        try { ctrl = new AbortController(); opts.signal = ctrl.signal; } catch (err) { ctrl = null; }
+      }
+
+      function done(err, data) {
+        if (finished) return;
+        finished = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (err) { if (onFail) onFail(err); }
+        else { if (onOk) onOk(data); }
+      }
+
+      if (timeoutMs) {
+        timer = setTimeout(function () {
+          try { if (ctrl) ctrl.abort(); } catch (err) {}
+          done({ message: '응답이 너무 늦어요. 잠시 뒤 ↻ 로 다시 확인해 주세요.', timeout: true });
+        }, timeoutMs);
+      }
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        done({ message: '인터넷 연결을 확인해 주세요.' });
+        return;
+      }
+
+      fetch(url, opts)
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then(function (text) {
+          var data = null;
+          try {
+            data = JSON.parse(text);
+          } catch (err) {
+            throw new Error('서버 응답을 읽지 못했어요' + (text ? ' (' + String(text).slice(0, 60) + '…)' : ''));
+          }
+          done(null, data);
+        })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return;   /* 시간 안남 메시지는 위에서 */
+          if (err && err.name === 'TypeError') {
+            done({ message: '서버에 연결하지 못했어요. 웹앱 배포 설정(액세스: 모든 사용자)을 확인해 주세요.' });
+            return;
+          }
+          done({ message: (err && err.message) ? err.message : '서버에 연결하지 못했어요.' });
+        });
+    }
+
+    /* 연결 테스트 (웹앱에 { fn: 'ping' } POST) */
+    function pingGas(url, token, onDone) {
+      var payload = { fn: 'ping' };
+      if (token) payload.token = token;
+      postJson(url, payload, 15000, function (data) {
+        if (data && data.ok === true) onDone(true, '연결됐어요 · ' + (data.version || 'v5-pwa-api'));
+        else onDone(false, (data && data.message) ? data.message : '연결 응답이 이상해요');
+      }, function (err) {
+        onDone(false, '연결하지 못했어요' + (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  0-2. ⚙️ 설정 (웹앱 주소 · 접속 키)
+     * ══════════════════════════════════════════════════════════════ */
+    function openSheet() {
+      if (!els.sheetMask) return;
+      if (els.gasUrlInput) els.gasUrlInput.value = gasUrl();
+      if (els.apiTokenInput) els.apiTokenInput.value = apiToken();
+      if (els.sheetStatus) { els.sheetStatus.className = 'sheet-status'; els.sheetStatus.textContent = ''; }
+      els.sheetMask.hidden = false;
+    }
+
+    function closeSheet() {
+      if (els.sheetMask) els.sheetMask.hidden = true;
+    }
+
+    function looksLikeGasUrl(v) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec$/.test(String(v || '').trim());
+    }
+
+    function saveSheet() {
+      var raw = String(els.gasUrlInput ? els.gasUrlInput.value : '').trim();
+      var tok = String(els.apiTokenInput ? els.apiTokenInput.value : '').trim();
+
+      if (!raw) raw = DEFAULT_GAS_URL;
+      if (!looksLikeGasUrl(raw)) {
+        els.sheetStatus.className = 'sheet-status err';
+        els.sheetStatus.textContent = '주소가 형식에 맞지 않아요.\nhttps://script.google.com/macros/s/…/exec 전체를 붙여넣어 주세요.';
+        return;
+      }
+
+      lsSet(LS_GAS_URL, raw === DEFAULT_GAS_URL ? '' : raw);
+      lsSet(LS_API_TOKEN, tok);
+
+      els.sheetStatus.className = 'sheet-status ok';
+      els.sheetStatus.textContent = '저장했어요.';
+      showToast('설정을 저장했어요');
+      setTimeout(closeSheet, 700);
+      loadSummary(false);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  1. 상단 금일 요약 (앱을 열 때 이 한 줄만 서버에서 읽는다)
+     * ══════════════════════════════════════════════════════════════ */
+    function renderSummary(summary) {
+      if (!summary) {
+        els.todaySummary.textContent = '-';
+        return;
+      }
+      var qty = summary.todayQtyText || (money(summary.todayQty) + '개');
+      var amount = summary.todayAmountText || (money(summary.todayAmount) + '원');
+      els.todaySummary.textContent = qty + ' · ' + amount;
+    }
+
+    function loadSummary(silent) {
+      if (state.summaryLoading) return;
+      state.summaryLoading = true;
+      if (els.summaryRefreshBtn) els.summaryRefreshBtn.disabled = true;
+
+      callServer('getSummary', [], function (res) {
+        state.summaryLoading = false;
+        if (els.summaryRefreshBtn) els.summaryRefreshBtn.disabled = false;
+        if (!res || res.ok !== true) {
+          if (!silent) showToast((res && res.message) || '금일 요약을 읽지 못했어요');
+          if (!summary_rendered) els.todaySummary.textContent = '-';
+          return;
+        }
+        summary_rendered = true;
+        renderSummary(res.summary);
+      }, function (err) {
+        state.summaryLoading = false;
+        if (els.summaryRefreshBtn) els.summaryRefreshBtn.disabled = false;
+        if (!silent) showToast('금일 요약을 읽지 못했어요' + (err && err.message ? ' (' + err.message + ')' : ''));
+        if (!summary_rendered) els.todaySummary.textContent = '-';
+      });
+    }
+    var summary_rendered = false;
+
+    /* ══════════════════════════════════════════════════════════════
+     *  2. 탭 전환 (진입 시 서버 조회 없음 — 조회 버튼만 서버를 부른다)
+     * ══════════════════════════════════════════════════════════════ */
+    function showTab(name) {
+      state.tab = name;
+
+      els.panelEntry.hidden = (name !== 'entry');
+      els.panelCheck.hidden = (name !== 'check');
+      els.panelWaiting.hidden = (name !== 'wait');
+
+      els.tabEntry.className = 'tab' + (name === 'entry' ? ' on' : '');
+      els.tabCheck.className = 'tab' + (name === 'check' ? ' on' : '');
+      els.tabWaiting.className = 'tab' + (name === 'wait' ? ' on' : '');
+
+      els.tabEntry.setAttribute('aria-selected', name === 'entry' ? 'true' : 'false');
+      els.tabCheck.setAttribute('aria-selected', name === 'check' ? 'true' : 'false');
+      els.tabWaiting.setAttribute('aria-selected', name === 'wait' ? 'true' : 'false');
+
+      try { window.scrollTo(0, 0); } catch (err) {}
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  3. 장부 입력 — 칩
+     * ══════════════════════════════════════════════════════════════ */
+    function chipOptionsFor(group) {
+      if (group === 'shop') {
+        var shops = [];
+        for (var i = 0; i < SHOPS.length; i++) shops.push({ label: SHOPS[i], value: SHOPS[i] });
+        return shops;
+      }
+      if (group === 'qty') {
+        var qtys = [];
+        for (var j = 0; j < QTYS.length; j++) qtys.push({ label: QTYS[j], value: QTYS[j] });
+        return qtys;
+      }
+      if (group === 'delivery') {
+        var dels = [];
+        for (var k = 0; k < DELIVERIES.length; k++) dels.push({ label: DELIVERIES[k], value: DELIVERIES[k] });
+        return dels;
+      }
+      if (group === 'review') return REVIEW_TYPES;
+      if (group === 'room') {
+        var rooms = [];
+        for (var m = 0; m < ROOM_CHIPS.length; m++) rooms.push({ label: ROOM_CHIPS[m], value: ROOM_CHIPS[m] });
+        return rooms;
+      }
+      var accs = [];
+      for (var n = 0; n < ACCOUNTS.length; n++) accs.push({ label: ACCOUNTS[n], value: ACCOUNTS[n] });
+      return accs;
+    }
+
+    function chipBoxId(group) {
+      if (group === 'shop') return 'chipsShop';
+      if (group === 'qty') return 'chipsQty';
+      if (group === 'delivery') return 'chipsDelivery';
+      if (group === 'review') return 'chipsReview';
+      if (group === 'room') return 'chipsRoom';
+      return 'chipsAccount';
+    }
+
+    function currentChipValue(group) {
+      if (group === 'shop') return entryState.shopCustom ? '기타(직접입력)' : entryState.shop;
+      if (group === 'qty') return entryState.qtyCustom ? '직접입력' : entryState.qty;
+      if (group === 'delivery') return entryState.delivery;
+      if (group === 'review') return entryState.review;
+      if (group === 'room') {
+        var v = String(els.entryRoom.value || '').trim();
+        return inList(ROOM_CHIPS, v) ? v : '';
+      }
+      return entryState.account || '선택안함';
+    }
+
+    function paintChips(group) {
+      var box = document.getElementById(chipBoxId(group));
+      if (!box) return;
+      var options = chipOptionsFor(group);
+      var current = currentChipValue(group);
+      clearNode(box);
+
+      for (var i = 0; i < options.length; i++) {
+        (function (opt) {
+          var btn = el('button', 'chip-btn' + (opt.value === current ? ' active' : ''), opt.label);
+          btn.type = 'button';
+          btn.setAttribute('aria-pressed', opt.value === current ? 'true' : 'false');
+          btn.addEventListener('click', function () { pickChip(group, opt.value); });
+          box.appendChild(btn);
+        })(options[i]);
+      }
+    }
+
+    function paintAllChips() {
+      paintChips('shop');
+      paintChips('qty');
+      paintChips('delivery');
+      paintChips('review');
+      paintChips('room');
+      paintChips('account');
+    }
+
+    function pickChip(group, value) {
+      if (group === 'shop') {
+        if (value === '기타(직접입력)') {
+          entryState.shopCustom = true;
+          els.shopCustom.className = 'gap-top';
+          paintChips('shop');
+          try { els.shopCustom.focus(); } catch (err) {}
+          return;
+        }
+        entryState.shopCustom = false;
+        entryState.shop = value;
+        els.shopCustom.className = 'hidden gap-top';
+        paintChips('shop');
+        return;
+      }
+
+      if (group === 'qty') {
+        if (value === '직접입력') {
+          entryState.qtyCustom = true;
+          els.qtyCustom.className = 'gap-top';
+          paintChips('qty');
+          onQtyChanged();
+          try { els.qtyCustom.focus(); } catch (err) {}
+          return;
+        }
+        entryState.qtyCustom = false;
+        entryState.qty = value;
+        els.qtyCustom.className = 'hidden gap-top';
+        paintChips('qty');
+        onQtyChanged();
+        return;
+      }
+
+      if (group === 'delivery') { entryState.delivery = value; paintChips('delivery'); return; }
+      if (group === 'review') { entryState.review = value; paintChips('review'); return; }
+
+      if (group === 'room') {
+        els.entryRoom.value = value;
+        paintChips('room');
+        try { els.entryRoom.blur(); } catch (err) {}
+        return;
+      }
+
+      if (group === 'account') {
+        entryState.account = (value === '선택안함') ? '' : value;
+        entryState.accountAuto = false;
+        paintChips('account');
+        paintAccountHint('');
+        return;
+      }
+    }
+
+    /* ── 수량 2 이상 → 계정 양쪽(공통) 자동 (순수 함수) ── */
+    function qtyNumber(qty) {
+      var digits = String(qty == null ? '' : qty).replace(/[^0-9]/g, '');
+      if (!digits) return 0;
+      var n = Number(digits);
+      return isFinite(n) ? n : 0;
+    }
+
+    function applyAutoAccount(qty, account, auto) {
+      var n = qtyNumber(qty);
+      if (n >= 2 && !account) {
+        return { account: '양쪽(공통)', accountAuto: true, hint: '수량 ' + n + ' → 계정을 양쪽(공통)으로 맞췄어요' };
+      }
+      if (n < 2 && auto) {
+        return { account: '', accountAuto: false, hint: '' };
+      }
+      return { account: account || '', accountAuto: !!auto, hint: '' };
+    }
+
+    function onQtyChanged() {
+      var rawQty = entryState.qtyCustom ? els.qtyCustom.value : entryState.qty;
+      var r = applyAutoAccount(rawQty, entryState.account, entryState.accountAuto);
+      entryState.account = r.account;
+      entryState.accountAuto = r.accountAuto;
+      paintChips('account');
+      paintAccountHint(r.hint);
+    }
+
+    function paintAccountHint(hint) {
+      if (!els.accountHint) return;
+      var text = hint || '';
+      if (!text && entryState.accountAuto) {
+        var rawQty = entryState.qtyCustom ? els.qtyCustom.value : entryState.qty;
+        text = '수량 ' + qtyNumber(rawQty) + ' → 계정 양쪽(공통)으로 맞췄어요';
+      }
+      els.accountHint.textContent = text;
+    }
+
+    /* ── 저장 값 만들기·검사 (순수 함수) ── */
+    function buildEntryPayload(v) {
+      return {
+        dateStr: String(v.dateStr == null ? '' : v.dateStr).trim(),
+        shop: String(v.shop == null ? '' : v.shop).trim(),
+        qty: qtyNumber(v.qty),
+        delivery: String(v.delivery == null ? '' : v.delivery).trim(),
+        review: String(v.review == null ? '' : v.review).trim(),
+        price: String(v.price == null ? '' : v.price).replace(/[^0-9]/g, ''),
+        item: String(v.item == null ? '' : v.item).trim(),
+        room: String(v.room == null ? '' : v.room).trim(),
+        account: (v.account && v.account !== '선택안함') ? v.account : ''
+      };
+    }
+
+    function validateEntryPayload(p) {
+      if (!p.dateStr) return '날짜를 골라 주세요.';
+      if (!p.price) return '가격을 입력해 주세요.';
+      if (!(Number(p.price) > 0)) return '가격은 1원 이상 입력해 주세요.';
+      if (!(p.qty >= 1)) return '수량을 골라 주세요.';
+      if (p.qty > 99) return '수량은 1~99 사이로 입력해 주세요.';
+      if (!p.item) return '품목(Item)을 입력해 주세요.';
+      if (!p.shop) return '구입처를 골라 주세요.';
+      if (p.shop === '기타(직접입력)') return '구입처를 직접 입력해 주세요.';
+      return '';
+    }
+
+    function readEntryForm() {
+      return {
+        dateStr: els.entryDate.value,
+        shop: entryState.shopCustom ? els.shopCustom.value : entryState.shop,
+        qty: entryState.qtyCustom ? els.qtyCustom.value : entryState.qty,
+        delivery: entryState.delivery,
+        review: entryState.review,
+        price: els.entryPrice.value,
+        item: els.entryItem.value,
+        room: els.entryRoom.value,
+        account: entryState.account
+      };
+    }
+
+    function setNote(target, text, isError) {
+      if (!target) return;
+      target.textContent = text || '';
+      target.className = 'save-note' + (isError ? ' err' : '');
+    }
+
+    function resetAfterSave() {
+      els.entryPrice.value = '';
+      els.entryItem.value = '';
+      els.entryRoom.value = '';
+      els.shopCustom.value = '';
+      els.shopCustom.className = 'hidden gap-top';
+      els.qtyCustom.value = '';
+      els.qtyCustom.className = 'hidden gap-top';
+      entryState.shop = '쿠팡';
+      entryState.shopCustom = false;
+      entryState.qty = '1';
+      entryState.qtyCustom = false;
+      entryState.delivery = '빈박스';
+      entryState.review = '채팅확인';
+      entryState.account = '';
+      entryState.accountAuto = false;
+      paintAllChips();
+      onQtyChanged();
+      try { els.entryPrice.focus(); } catch (err) {}
+    }
+
+    function focusProblem(problem) {
+      try {
+        if (problem.indexOf('가격') !== -1) els.entryPrice.focus();
+        else if (problem.indexOf('품목') !== -1) els.entryItem.focus();
+        else if (problem.indexOf('수량') !== -1) els.qtyCustom.focus();
+        else if (problem.indexOf('구입처') !== -1) els.shopCustom.focus();
+      } catch (err) {}
+    }
+
+    function saveEntry() {
+      if (state.saving) return;
+
+      var payload = buildEntryPayload(readEntryForm());
+      var problem = validateEntryPayload(payload);
+      if (problem) {
+        setNote(els.saveNote, problem, true);
+        showToast(problem);
+        focusProblem(problem);
+        return;
+      }
+
+      setNote(els.saveNote, '', false);
+      state.saving = true;
+      setBusy(els.saveBtn, els.saveLabel, true, '저장 중', '시트에 저장');
+
+      callServer('saveEntry', [payload], function (res) {
+        state.saving = false;
+        setBusy(els.saveBtn, els.saveLabel, false, '저장 중', '시트에 저장');
+
+        if (!res || res.ok !== true) {
+          var msg = (res && res.message) ? res.message : '저장하지 못했어요. 다시 눌러 주세요.';
+          setNote(els.saveNote, msg, true);
+          showToast(msg);
+          return;
+        }
+
+        var note = res.row + '행에 저장했어요 · ' + res.summary;
+        if (res.warning) setNote(els.saveNote, note + '\n⚠️ ' + res.warning, true);
+        else setNote(els.saveNote, note, false);
+
+        showToast(res.row + '행에 저장했어요');
+        if (res.daily) { summary_rendered = true; renderSummary(res.daily); }
+        resetAfterSave();
+      }, function (err) {
+        state.saving = false;
+        setBusy(els.saveBtn, els.saveLabel, false, '저장 중', '시트에 저장');
+        var msg = '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.' +
+          (err && err.message ? ' (' + err.message + ')' : '');
+        setNote(els.saveNote, msg, true);
+        showToast('저장하지 못했어요');
+      });
+    }
+
+    function saveBulk() {
+      if (state.bulkSaving) return;
+
+      var text = String(els.bulkText.value || '');
+      if (!text.trim()) {
+        setNote(els.bulkNote, '붙여넣은 내용이 없습니다.', true);
+        showToast('붙여넣은 내용이 없습니다');
+        return;
+      }
+
+      setNote(els.bulkNote, '', false);
+      state.bulkSaving = true;
+      setBusy(els.bulkSaveBtn, els.bulkLabel, true, '저장 중', '여러 줄 저장');
+
+      callServer('saveBulk', [text], function (res) {
+        state.bulkSaving = false;
+        setBusy(els.bulkSaveBtn, els.bulkLabel, false, '저장 중', '여러 줄 저장');
+
+        if (!res || res.ok !== true) {
+          var msg = (res && res.message) ? res.message : '저장하지 못했어요. 다시 눌러 주세요.';
+          setNote(els.bulkNote, msg, true);
+          showToast(msg);
+          return;
+        }
+
+        els.bulkText.value = '';
+        setNote(els.bulkNote, res.summary + (res.warning ? '\n⚠️ ' + res.warning : ''), !!res.warning);
+        showToast(res.count + '건 저장했어요');
+        if (res.daily) { summary_rendered = true; renderSummary(res.daily); }
+      }, function (err) {
+        state.bulkSaving = false;
+        setBusy(els.bulkSaveBtn, els.bulkLabel, false, '저장 중', '여러 줄 저장');
+        var msg = '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.' +
+          (err && err.message ? ' (' + err.message + ')' : '');
+        setNote(els.bulkNote, msg, true);
+        showToast('저장하지 못했어요');
+      });
+    }
+
+    function setBulkMode(on) {
+      state.bulk = !!on;
+      els.entryForm.className = on ? 'hidden' : '';
+      els.bulkForm.className = on ? '' : 'hidden';
+      els.bulkToggle.className = 'mini-btn' + (on ? ' on' : '');
+      els.bulkToggle.textContent = on ? '칩 선택' : '한줄 복붙';
+      if (on) {
+        try { els.bulkText.focus(); } catch (err) {}
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  4. 결과 카드 (제출/입금확인 · 대기 목록 공용)
+     * ══════════════════════════════════════════════════════════════ */
+    function badge(text, cls) {
+      return el('span', 'badge' + (cls ? ' ' + cls : ''), text);
+    }
+
+    function actionBtn(cls, text, onClick) {
+      var b = el('button', cls, text);
+      b.type = 'button';
+      b.addEventListener('click', onClick);
+      return b;
+    }
+
+    function createCard(item, kind, list, container) {
+      var card = el('article', 'item-card');
+      card._item = item;
+      card._kind = kind;
+      card._list = list;
+      card._container = container;
+      card._task = '';
+
+      var refs = card._refs = {};
+
+      refs.badges = el('div', 'badges');
+      card.appendChild(refs.badges);
+
+      refs.title = el('div', 'item-title', item.item || '(상품명 없음)');
+      card.appendChild(refs.title);
+
+      var box = el('div', 'price-box');
+      var c1 = el('div', 'price-col');
+      c1.appendChild(el('span', 'p-label', '원금 (단가)'));
+      refs.unitVal = el('span', 'p-val', money(item.price) + '원');
+      c1.appendChild(refs.unitVal);
+      var c2 = el('div', 'price-col');
+      refs.totalLabel = el('span', 'p-label', '최종금액 (' + item.qty + '개)');
+      c2.appendChild(refs.totalLabel);
+      refs.totalVal = el('span', 'p-val', money(item.amount) + '원');
+      c2.appendChild(refs.totalVal);
+      box.appendChild(c1);
+      box.appendChild(c2);
+      card.appendChild(box);
+
+      if (kind !== 'wait') {
+        var actions = el('div', 'card-actions');
+
+      /* 선입금 3버튼 */
+      var pRow = el('div', 'act-row-3');
+      refs.prepay = [];
+      for (var i = 0; i < PREPAY_OPTIONS.length; i++) {
+        (function (value) {
+          var b = actionBtn('act-btn', value, function () { tapPrepay(card, value); });
+          b.dataset.v = value;
+          pRow.appendChild(b);
+          refs.prepay.push(b);
+        })(PREPAY_OPTIONS[i]);
+      }
+      actions.appendChild(pRow);
+
+      /* 리뷰제출 · 최종완료 */
+      var aRow = el('div', 'act-row-2');
+      refs.submit = actionBtn('act-btn', '리뷰제출', function () { tapSubmit(card); });
+      refs.complete = actionBtn('act-btn done-btn', '최종완료', function () { tapComplete(card); });
+      aRow.appendChild(refs.submit);
+      aRow.appendChild(refs.complete);
+      actions.appendChild(aRow);
+
+      /* 1건 입금완료(행 분리) / 분리 되돌리기 */
+      refs.splitWrap = el('div', 'split-wrap');
+      actions.appendChild(refs.splitWrap);
+
+      /* 리뷰종류 변경 */
+      refs.typeBtn = actionBtn('act-btn type-btn', '리뷰종류 변경 ▾', function () { togglePicker(card); });
+      actions.appendChild(refs.typeBtn);
+
+      refs.picker = el('div', 'rtype-picker hidden');
+      refs.typeOpts = [];
+      for (var k = 0; k < REVIEW_TYPES.length; k++) {
+        (function (opt) {
+          var b = actionBtn('rtype-opt', opt.label, function () { tapReviewType(card, opt.value); });
+          b.dataset.v = opt.value;
+          refs.picker.appendChild(b);
+          refs.typeOpts.push(b);
+        })(REVIEW_TYPES[k]);
+      }
+      actions.appendChild(refs.picker);
+
+      card.appendChild(actions);
+
+      refs.meta = el('div', 'meta-line');
+      refs.metaLeft = el('span', '', '');
+      refs.metaRight = el('span', '', '');
+      refs.meta.appendChild(refs.metaLeft);
+      refs.meta.appendChild(refs.metaRight);
+      card.appendChild(refs.meta);
+      }
+
+      paintCard(card);
+      return card;
+    }
+
+    function paintCard(card) {
+      if (card._kind === 'wait') {
+        card.className = 'item-card' + (card._item && card._item.isOverdue ? ' is-overdue' : '');
+      }
+      paintBadges(card);
+      paintPrice(card);
+      if (card._kind !== 'wait') {
+        paintPrepay(card);
+        paintSubmit(card);
+        paintComplete(card);
+        paintSplit(card);
+        paintType(card);
+        paintMeta(card);
+      }
+    }
+
+    function paintBadges(card) {
+      var it = card._item;
+      var box = card._refs.badges;
+      clearNode(box);
+
+      box.appendChild(badge(it.date || '날짜없음', 'date'));
+      if (card._kind === 'wait' && it.isOverdue) {
+        box.appendChild(badge('⚠️ ' + it.elapsedDays + '일 경과', 'warn'));
+      }
+      if (it.shop) box.appendChild(badge(it.shop));
+      if (it.qty >= 2) box.appendChild(badge('×' + it.qty, 'qty'));
+      if (it.room) box.appendChild(badge(it.room, 'room'));
+      if (it.review) box.appendChild(badge(it.review, 'rtype'));
+      if (it.prepay) box.appendChild(badge(it.prepay, 'prepay'));
+      if (it.submitted) box.appendChild(badge(it.submitted, 'done'));
+      if (it.account) box.appendChild(badge(it.account, 'account'));
+      if (it.complete) box.appendChild(badge('최종완료', 'done'));
+    }
+
+    function paintPrice(card) {
+      var it = card._item;
+      card._refs.unitVal.textContent = money(it.price) + '원';
+      card._refs.totalLabel.textContent = '최종금액 (' + it.qty + '개)';
+      card._refs.totalVal.textContent = money(it.amount) + '원';
+    }
+
+    function paintPrepay(card) {
+      var current = card._item.prepay || '';
+      var btns = card._refs.prepay;
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].dataset.v === current;
+        btns[i].className = 'act-btn' + (on ? ' on-prepay' : '');
+      }
+    }
+
+    function paintSubmit(card) {
+      var on = !!card._item.submitted;
+      card._refs.submit.className = 'act-btn' + (on ? ' on-review' : '');
+      card._refs.submit.textContent = on ? '리뷰제출 ✓' : '리뷰제출';
+    }
+
+    function paintComplete(card) {
+      var done = card._item.complete === '최종완료';
+      card.className = 'item-card' + (done ? ' is-done' : '');
+      card._refs.complete.className = 'act-btn ' + (done ? 'is-done-btn' : 'done-btn');
+      card._refs.complete.textContent = done ? '최종완료 ✓' : '최종완료';
+    }
+
+    function paintSplit(card) {
+      var it = card._item;
+      var box = card._refs.splitWrap;
+      clearNode(box);
+      card._refs.splitBtn = null;
+      card._refs.undoBtn = null;
+
+      if (it._undo) {
+        var undo = actionBtn('act-btn split-btn', '분리 되돌리기 ↩', function () { tapUndo(card); });
+        box.appendChild(undo);
+        card._refs.undoBtn = undo;
+        return;
+      }
+      if (it.qty >= 2 && it.complete !== '최종완료') {
+        var split = actionBtn('act-btn split-btn',
+          '1건 입금완료 (행 분리 → ' + (it.qty - 1) + '개 남김)', function () { tapSplit(card); });
+        box.appendChild(split);
+        card._refs.splitBtn = split;
+      }
+    }
+
+    function paintType(card) {
+      var it = card._item;
+      card._refs.typeBtn.textContent = '리뷰종류 변경 (' + (it.review || '없음') + ') ▾';
+      for (var i = 0; i < card._refs.typeOpts.length; i++) {
+        var on = card._refs.typeOpts[i].dataset.v === it.review;
+        card._refs.typeOpts[i].className = 'rtype-opt' + (on ? ' active' : '');
+      }
+    }
+
+    function paintMeta(card) {
+      var it = card._item;
+      card._refs.metaLeft.textContent = (it.delivery || '-') + ' · ' + it.row + '행';
+      card._refs.metaRight.textContent = it.submitted ? '리뷰제출 완료' : '리뷰 미제출';
+    }
+
+    function togglePicker(card) {
+      var picker = card._refs.picker;
+      var open = picker.className.indexOf('hidden') === -1;
+      picker.className = 'rtype-picker' + (open ? ' hidden' : '');
+    }
+
+    function renderCards(container, items, kind) {
+      clearNode(container);
+      if (!items || !items.length) {
+        container.appendChild(el('div', 'empty',
+          kind === 'wait' ? '조건에 맞는 대기 건이 없어요.' : '조건에 맞는 미완료 건이 없어요.'));
+        return;
+      }
+      for (var i = 0; i < items.length; i++) {
+        container.appendChild(createCard(items[i], kind, items, container));
+      }
+    }
+
+    function indexOfItem(list, item) {
+      for (var i = 0; i < list.length; i++) if (list[i] === item) return i;
+      return -1;
+    }
+
+    function findItemByRow(list, row) {
+      for (var i = 0; i < list.length; i++) if (list[i].row === row) return list[i];
+      return null;
+    }
+
+    /* 카드 한 장만 다시 그리기 (바뀐 값이 화면에 바로 보이게) */
+    function repaint(card) {
+      paintBadges(card);
+      paintSubmit(card);
+      paintComplete(card);
+      paintPrepay(card);
+      paintSplit(card);
+      paintPrice(card);
+      paintType(card);
+      paintMeta(card);
+    }
+
+    /* ── 선입금 3버튼 ── */
+    function tapPrepay(card, value) {
+      var it = card._item;
+      if (card._task) return;
+
+      var prev = it.prepay || '';
+      var next = (prev === value) ? '' : value;
+
+      it.prepay = next;                       // 화면 먼저
+      paintBadges(card);
+      paintPrepay(card);
+      card._task = 'prepay';
+
+      callServer('setRowPrepay', [it.row, next], function (res) {
+        card._task = '';
+        if (!res || res.ok !== true) {
+          it.prepay = prev;
+          paintBadges(card);
+          paintPrepay(card);
+          showToast((res && res.message) ? res.message : '선입금을 저장하지 못했어요');
+          return;
+        }
+        showToast(next ? '선입금 ' + next + '(으)로 기록했어요' : '선입금을 해제했어요');
+      }, function (err) {
+        card._task = '';
+        it.prepay = prev;
+        paintBadges(card);
+        paintPrepay(card);
+        showToast('선입금을 저장하지 못했어요. 다시 눌러 주세요' +
+          (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    /* ── 리뷰제출 (J열) ── */
+    function tapSubmit(card) {
+      var it = card._item;
+      if (card._task) return;
+
+      var prev = it.submitted || '';
+      var next = prev ? '' : '리뷰제출';
+
+      it.submitted = next;
+      paintBadges(card);
+      paintSubmit(card);
+      paintMeta(card);
+      card._task = 'submit';
+
+      callServer('setRowSubmitted', [it.row, next === '리뷰제출', it.item], function (res) {
+        card._task = '';
+        if (!res || res.ok !== true) {
+          it.submitted = prev;
+          paintBadges(card);
+          paintSubmit(card);
+          paintMeta(card);
+          showToast((res && res.message) ? res.message : '리뷰제출을 저장하지 못했어요');
+          return;
+        }
+        it.submitted = res.submitted || '';
+        paintBadges(card);
+        paintSubmit(card);
+        paintMeta(card);
+        showToast(it.submitted ? '리뷰제출로 기록했어요' : '리뷰제출을 해제했어요');
+      }, function (err) {
+        card._task = '';
+        it.submitted = prev;
+        paintBadges(card);
+        paintSubmit(card);
+        paintMeta(card);
+        showToast('리뷰제출을 저장하지 못했어요. 다시 눌러 주세요' +
+          (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    /* ── 최종완료 (K열) ── */
+    function tapComplete(card) {
+      var it = card._item;
+      if (card._task) return;
+
+      var prevDone = it.complete === '최종완료';
+      var nextDone = !prevDone;
+
+      it.complete = nextDone ? '최종완료' : '';
+      paintBadges(card);
+      paintComplete(card);
+      paintSplit(card);
+      card._task = 'complete';
+      showToast(nextDone ? '최종완료로 기록했어요' : '최종완료를 되돌렸어요');
+
+      callServer('setRowComplete', [it.row, nextDone, it.item], function (res) {
+        card._task = '';
+        if (!res || res.ok !== true) {
+          it.complete = prevDone ? '최종완료' : '';
+          paintBadges(card);
+          paintComplete(card);
+          paintSplit(card);
+          showToast((res && res.message) ? res.message : '저장하지 못했어요');
+          return;
+        }
+        if (card._kind === 'wait' && nextDone) {
+          card._refs.metaRight.textContent = '최종완료 — 다시 조회하면 빠져요';
+        }
+      }, function (err) {
+        card._task = '';
+        it.complete = prevDone ? '최종완료' : '';
+        paintBadges(card);
+        paintComplete(card);
+        paintSplit(card);
+        showToast('저장하지 못했어요. 다시 눌러 주세요' +
+          (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    /* ── 리뷰종류 변경 (E열) ── */
+    function tapReviewType(card, value) {
+      var it = card._item;
+      if (card._task) return;
+
+      var prev = it.review || '';
+      if (prev === value) { togglePicker(card); return; }
+
+      it.review = value;
+      paintBadges(card);
+      paintType(card);
+      card._refs.picker.className = 'rtype-picker hidden';
+      card._task = 'type';
+
+      callServer('setRowReviewType', [it.row, value, it.item], function (res) {
+        card._task = '';
+        if (!res || res.ok !== true) {
+          it.review = prev;
+          paintBadges(card);
+          paintType(card);
+          showToast((res && res.message) ? res.message : '리뷰종류를 바꾸지 못했어요');
+          return;
+        }
+        it.review = res.review || value;
+        paintBadges(card);
+        paintType(card);
+        showToast('리뷰종류를 ' + it.review + '(으)로 바꿨어요');
+      }, function (err) {
+        card._task = '';
+        it.review = prev;
+        paintBadges(card);
+        paintType(card);
+        showToast('리뷰종류를 바꾸지 못했어요. 다시 눌러 주세요' +
+          (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    /* ── 1건 입금완료 (행 분리) ── */
+    function tapSplit(card) {
+      var it = card._item;
+      if (card._task) return;
+
+      card._task = 'split';
+      var btn = card._refs.splitBtn;
+      if (btn) { btn.disabled = true; btn.textContent = '분리하는 중…'; }
+
+      callServer('splitRowOneComplete', [it.row, it.item], function (res) {
+        card._task = '';
+        if (!res || res.ok !== true) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '1건 입금완료 (행 분리 → ' + (it.qty - 1) + '개 남김)';
+          }
+          showToast((res && res.message) ? res.message : '분리하지 못했어요');
+          return;
+        }
+        applySplit(card, res);
+        showToast('1건 완료 · ' + res.childQty + '건은 ' + res.childRow + '행으로 새로 생겼어요');
+        if (res.warning) showToast('⚠️ ' + res.warning);
+      }, function (err) {
+        card._task = '';
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '1건 입금완료 (행 분리 → ' + (it.qty - 1) + '개 남김)';
+        }
+        showToast('분리하지 못했어요. 다시 눌러 주세요' +
+          (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    function applySplit(card, res) {
+      var list = card._list;
+      var it = card._item;
+
+      /* 새 행이 하나 생겼으니 아래 행 번호를 모두 +1 */
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] !== it && list[i].row > res.parentRow) list[i].row += 1;
+      }
+
+      it.qty = 1;
+      it.amount = Number(it.price) || 0;
+      it.complete = '최종완료';
+      it._undo = { parentRow: res.parentRow, childRow: res.childRow, origQty: res.origQty };
+
+      var child = res.child;
+      child._childOf = res.parentRow;
+
+      var idx = indexOfItem(list, it);
+      if (idx === -1) list.push(child);
+      else list.splice(idx + 1, 0, child);
+
+      renderCards(card._container, list, card._kind);
+    }
+
+    /* ── 분리 되돌리기 ── */
+    function tapUndo(card) {
+      var it = card._item;
+      var u = it._undo;
+      if (!u || card._task) return;
+
+      card._task = 'undo';
+      var btn = card._refs.undoBtn;
+      if (btn) { btn.disabled = true; btn.textContent = '되돌리는 중…'; }
+
+      callServer('undoSplitRow', [u.parentRow, u.childRow, u.origQty, it.item], function (res) {
+        card._task = '';
+        if (!res || res.ok !== true) {
+          if (btn) { btn.disabled = false; btn.textContent = '분리 되돌리기 ↩'; }
+          showToast((res && res.message) ? res.message : '되돌리지 못했어요');
+          return;
+        }
+
+        var list = card._list;
+
+        /* 자식 행 제거 + 아래 행 번호 -1 */
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i].row === u.childRow) list.splice(i, 1);
+          else if (list[i].row > u.childRow) list[i].row -= 1;
+        }
+
+        var parentNow = res.parent;
+        it.qty = parentNow.qty;
+        it.amount = parentNow.amount;
+        it.complete = '';
+        delete it._undo;
+
+        renderCards(card._container, list, card._kind);
+        showToast(res.summary ? res.summary : '분리를 되돌렸어요');
+      }, function (err) {
+        card._task = '';
+        if (btn) { btn.disabled = false; btn.textContent = '분리 되돌리기 ↩'; }
+        showToast('되돌리지 못했어요. 다시 눌러 주세요' +
+          (err && err.message ? ' (' + err.message + ')' : ''));
+      });
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  5. 제출/입금확인 조회
+     * ══════════════════════════════════════════════════════════════ */
+    function priceModeLabel(mode) {
+      if (mode === 'unit') return '원금';
+      if (mode === 'all') return '전체';
+      return '최종금액';
+    }
+
+    function buildPricePills() {
+      var defs = [
+        { mode: 'unit', label: '원금' },
+        { mode: 'total', label: '최종금액' },
+        { mode: 'all', label: '전체' }
+      ];
+      clearNode(els.priceModePills);
+      state.pills = [];
+
+      for (var i = 0; i < defs.length; i++) {
+        (function (def) {
+          var b = el('button', 'mini-pill', def.label);
+          b.type = 'button';
+          b.dataset.pmode = def.mode;
+          b.addEventListener('click', function () {
+            setPriceMode(def.mode);
+            showToast('입금액 기준: ' + priceModeLabel(def.mode));
+          });
+          els.priceModePills.appendChild(b);
+          state.pills.push(b);
+        })(defs[i]);
+      }
+      setPriceMode(state.priceMode);
+    }
+
+    function setPriceMode(mode) {
+      if (!inList(['unit', 'total', 'all'], mode)) mode = 'total';
+      state.priceMode = mode;
+
+      for (var i = 0; i < state.pills.length; i++) {
+        var on = state.pills[i].dataset.pmode === mode;
+        state.pills[i].className = 'mini-pill' + (on ? ' active' : '');
+      }
+    }
+
+    function runSearch() {
+      if (state.searchLoading) return;
+
+      var payload = {
+        dateStr: els.dateStr.value,
+        amountStr: els.amountStr.value,
+        nameStr: els.nameStr.value,
+        priceMode: state.priceMode
+      };
+
+      state.searchLoading = true;
+      setBusy(els.searchBtn, els.searchLabel, true, '조회 중…', '조회');
+      els.searchStatus.textContent = '';
+      clearNode(els.searchResults);
+      els.searchResults.appendChild(el('div', 'empty', '불러오는 중이에요…'));
+
+      callServer('searchRows', [payload], function (res) {
+        state.searchLoading = false;
+        setBusy(els.searchBtn, els.searchLabel, false, '조회 중…', '조회');
+
+        if (!res || res.ok !== true) {
+          clearNode(els.searchResults);
+          els.searchResults.appendChild(el('div', 'error',
+            (res && res.message) ? res.message : '조회 결과를 받지 못했어요.'));
+          els.searchStatus.textContent = '';
+          return;
+        }
+
+        state.searchItems = res.rows || [];
+        renderSearchStatus(res);
+        renderCards(els.searchResults, state.searchItems, 'search');
+        els.dateStr.value = '';
+        els.amountStr.value = '';
+        els.nameStr.value = '';
+      }, function (err) {
+        state.searchLoading = false;
+        setBusy(els.searchBtn, els.searchLabel, false, '조회 중…', '조회');
+        clearNode(els.searchResults);
+        els.searchResults.appendChild(el('div', 'error',
+          '조회하지 못했어요. 잠시 뒤 다시 눌러 주세요.' + (err && err.message ? ' (' + err.message + ')' : '')));
+        els.searchStatus.textContent = '';
+      });
+    }
+
+    function renderSearchStatus(res) {
+      var line = '미완료 ' + (res.count || 0) + '건';
+      if (res.truncated) line += ' (많아서 ' + (res.rows ? res.rows.length : 0) + '건만 보여요)';
+      line += ' · 기준: ' + priceModeLabel(res.priceMode || state.priceMode);
+
+      if (res.paid && res.priceMode !== 'all') {
+        var low = Math.max(0, res.paid - 2000);
+        line += ' · 입금액 ' + money(res.paid) + '원 → ' + money(low) + '~' + money(res.paid) + '원';
+      }
+      els.searchStatus.textContent = line;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  6. 대기 목록 조회 (리뷰대기 · 입금대기)
+     * ══════════════════════════════════════════════════════════════ */
+    function buildWaitSegs() {
+      var types = [
+        { type: 'review', label: '📝 리뷰대기' },
+        { type: 'deposit', label: '💰 입금대기' }
+      ];
+      var kab = [
+        { mode: 'exclude', label: '카비서 제외' },
+        { mode: 'include', label: '카비서 포함' }
+      ];
+      var coup = [
+        { mode: 'exclude', label: '쿠팡 제외' },
+        { mode: 'include', label: '쿠팡 포함' }
+      ];
+      var nav = [
+        { mode: 'exclude', label: '네이버 제외' },
+        { mode: 'include', label: '네이버 포함' }
+      ];
+
+      clearNode(els.waitTypeSegs);
+      state.waitBtns = [];
+      for (var i = 0; i < types.length; i++) {
+        (function (def) {
+          var b = el('button', 'seg-btn', def.label);
+          b.type = 'button';
+          b.dataset.wtype = def.type;
+          b.addEventListener('click', function () { setWaitType(def.type); });
+          els.waitTypeSegs.appendChild(b);
+          state.waitBtns.push(b);
+        })(types[i]);
+      }
+
+      clearNode(els.kabiseoSegs);
+      state.kabBtns = [];
+      for (var j = 0; j < kab.length; j++) {
+        (function (def) {
+          var b = el('button', 'seg-btn', def.label);
+          b.type = 'button';
+          b.dataset.kabiseo = def.mode;
+          b.addEventListener('click', function () { setKabiseo(def.mode); });
+          els.kabiseoSegs.appendChild(b);
+          state.kabBtns.push(b);
+        })(kab[j]);
+      }
+
+      clearNode(els.coupangSegs);
+      state.coupBtns = [];
+      for (var k = 0; k < coup.length; k++) {
+        (function (def) {
+          var b = el('button', 'seg-btn', def.label);
+          b.type = 'button';
+          b.dataset.coupang = def.mode;
+          b.addEventListener('click', function () { setCoupang(def.mode); });
+          els.coupangSegs.appendChild(b);
+          state.coupBtns.push(b);
+        })(coup[k]);
+      }
+
+      clearNode(els.naverSegs);
+      state.naverBtns = [];
+      for (var m = 0; m < nav.length; m++) {
+        (function (def) {
+          var b = el('button', 'seg-btn', def.label);
+          b.type = 'button';
+          b.dataset.naver = def.mode;
+          b.addEventListener('click', function () { setNaver(def.mode); });
+          els.naverSegs.appendChild(b);
+          state.naverBtns.push(b);
+        })(nav[m]);
+      }
+
+      paintWaitSegs();
+    }
+
+    function setWaitType(type) {
+      state.waitType = (type === 'deposit') ? 'deposit' : 'review';
+      paintWaitSegs();
+    }
+
+    function setKabiseo(mode) {
+      state.kabiseo = (mode === 'include') ? 'include' : 'exclude';
+      paintWaitSegs();
+    }
+
+    function setCoupang(mode) {
+      state.coupang = (mode === 'include') ? 'include' : 'exclude';
+      paintWaitSegs();
+    }
+
+    function setNaver(mode) {
+      state.naver = (mode === 'include') ? 'include' : 'exclude';
+      paintWaitSegs();
+    }
+
+    function paintWaitSegs() {
+      var i, on;
+      for (i = 0; i < state.waitBtns.length; i++) {
+        on = state.waitBtns[i].dataset.wtype === state.waitType;
+        state.waitBtns[i].className = 'seg-btn' + (on ? ' active' : '');
+      }
+      for (i = 0; i < state.kabBtns.length; i++) {
+        on = state.kabBtns[i].dataset.kabiseo === state.kabiseo;
+        state.kabBtns[i].className = 'seg-btn' + (on ? ' active' : '');
+      }
+      for (i = 0; i < state.coupBtns.length; i++) {
+        on = state.coupBtns[i].dataset.coupang === state.coupang;
+        state.coupBtns[i].className = 'seg-btn' + (on ? ' active' : '');
+      }
+      for (i = 0; i < state.naverBtns.length; i++) {
+        on = state.naverBtns[i].dataset.naver === state.naver;
+        state.naverBtns[i].className = 'seg-btn' + (on ? ' active' : '');
+      }
+    }
+
+    function runWait() {
+      if (state.waitLoading) return;
+
+      state.waitLoading = true;
+      setBusy(els.waitSearchBtn, els.waitLabel, true, '불러오는 중…', '대기 목록 조회');
+      els.waitStatus.textContent = '';
+      clearNode(els.waitResults);
+      els.waitResults.appendChild(el('div', 'empty', '불러오는 중이에요…'));
+
+      callServer('searchWaitingRows',
+        [{ waitType: state.waitType, kabiseo: state.kabiseo, coupang: state.coupang, naver: state.naver }],
+        function (res) {
+          state.waitLoading = false;
+          setBusy(els.waitSearchBtn, els.waitLabel, false, '불러오는 중…', '대기 목록 조회');
+
+          if (!res || res.ok !== true) {
+            clearNode(els.waitResults);
+            els.waitResults.appendChild(el('div', 'error',
+              (res && res.message) ? res.message : '대기 목록을 받지 못했어요.'));
+            els.waitStatus.textContent = '';
+            return;
+          }
+
+          state.waitItems = res.rows || [];
+          renderWaitStatus(res);
+          renderCards(els.waitResults, state.waitItems, 'wait');
+        },
+        function (err) {
+          state.waitLoading = false;
+          setBusy(els.waitSearchBtn, els.waitLabel, false, '불러오는 중…', '대기 목록 조회');
+          clearNode(els.waitResults);
+          els.waitResults.appendChild(el('div', 'error',
+            '대기 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.' +
+            (err && err.message ? ' (' + err.message + ')' : '')));
+          els.waitStatus.textContent = '';
+        });
+    }
+
+    function renderWaitStatus(res) {
+      var typeLabel = (res.waitType === 'deposit') ? '입금대기' : '리뷰대기';
+      var kLabel = (res.kabiseo === 'include') ? '카비서 포함' : '카비서 제외';
+      var cLabel = (res.coupang === 'include') ? '쿠팡 포함' : '쿠팡 제외';
+      var nLabel = (res.naver === 'include') ? '네이버 포함' : '네이버 제외';
+      var prefix = (res.waitType === 'review')
+        ? ('⚠️ 기간초과 미제출 ' + (res.overdueCount || 0) + '건 (네이버 6일↑·기타 4일↑) · ')
+        : '';
+      var line = prefix + typeLabel + ' ' + (res.count || 0) + '건 · 합계 ' + money(res.totalAmount || 0) + '원 · ' + kLabel + ' · ' + cLabel + ' · ' + nLabel + ' (오래된 순)';
+      if (res.truncated) line += ' · ' + (res.rows ? res.rows.length : 0) + '건만 표시';
+      els.waitStatus.textContent = line;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     *  7. 시작
+     * ══════════════════════════════════════════════════════════════ */
+    function start() {
+      paintAllChips();
+      buildPricePills();
+      buildWaitSegs();
+      els.entryDate.value = todaySeoul();      setPriceMode('total');
+      setWaitType('review');
+      setKabiseo('exclude');
+      setCoupang('exclude');
+      setNaver('exclude');
+      showTab('entry');
+
+      els.tabEntry.addEventListener('click', function () { showTab('entry'); });
+      els.tabCheck.addEventListener('click', function () { showTab('check'); });
+      els.tabWaiting.addEventListener('click', function () { showTab('wait'); });
+
+      els.summaryRefreshBtn.addEventListener('click', function () { loadSummary(false); });
+
+      /* ⚙️ 설정 */
+      if (els.gearBtn) els.gearBtn.addEventListener('click', function () { openSheet(); });
+      if (els.sheetCloseBtn) els.sheetCloseBtn.addEventListener('click', function () { closeSheet(); });
+      if (els.sheetMask) {
+        els.sheetMask.addEventListener('click', function (ev) {
+          if (ev.target === els.sheetMask) closeSheet();
+        });
+      }
+      if (els.sheetSaveBtn) els.sheetSaveBtn.addEventListener('click', function () { saveSheet(); });
+      if (els.sheetPingBtn) {
+        els.sheetPingBtn.addEventListener('click', function () {
+          var raw = String(els.gasUrlInput ? els.gasUrlInput.value : '').trim() || DEFAULT_GAS_URL;
+          var tok = String(els.apiTokenInput ? els.apiTokenInput.value : '').trim();
+          setBusy(els.sheetPingBtn, null, true);
+          els.sheetPingBtn.textContent = '확인 중…';
+          els.sheetStatus.className = 'sheet-status';
+          els.sheetStatus.textContent = '연결 확인 중…';
+          pingGas(raw, tok, function (ok, msg) {
+            setBusy(els.sheetPingBtn, null, false);
+            els.sheetPingBtn.textContent = '연결 테스트';
+            els.sheetStatus.className = 'sheet-status' + (ok ? ' ok' : ' err');
+            els.sheetStatus.textContent = msg;
+          });
+        });
+      }
+
+      els.todayBtn.addEventListener('click', function () {
+        els.entryDate.value = todaySeoul();
+        showToast('오늘 날짜로 맞췄어요');
+      });
+
+      els.bulkToggle.addEventListener('click', function () { setBulkMode(!state.bulk); });
+
+      els.entryForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        saveEntry();
+      });
+
+      els.bulkForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        saveBulk();
+      });
+
+      els.qtyCustom.addEventListener('input', function () { onQtyChanged(); });
+      els.entryRoom.addEventListener('input', function () { paintChips('room'); });
+
+      els.searchForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        runSearch();
+      });
+
+      els.searchResetBtn.addEventListener('click', function () {
+        els.dateStr.value = '';
+        els.amountStr.value = '';
+        els.nameStr.value = '';
+        setPriceMode('total');
+        els.searchStatus.textContent = '';
+        clearNode(els.searchResults);
+        els.searchResults.appendChild(el('div', 'empty', '조건을 넣고 조회를 눌러 주세요.'));
+        showToast('입력칸을 비웠어요');
+        try { els.dateStr.focus(); } catch (err) {}
+      });
+
+      els.waitSearchBtn.addEventListener('click', function () { runWait(); });
+
+      /* 화면 안내문 (HTML 에 이미 있으면 그대로 둔다) */
+      if (!els.searchResults.children || !els.searchResults.children.length) {
+        els.searchResults.appendChild(el('div', 'empty', '조건을 넣고 조회를 눌러 주세요.'));
+      }
+      if (!els.waitResults.children || !els.waitResults.children.length) {
+        els.waitResults.appendChild(el('div', 'empty', '구분을 고르고 대기 목록 조회를 눌러 주세요.'));
+      }
+
+      loadSummary(true);   // 앱을 열 때 서버를 부르는 곳은 이 한 줄뿐
+
+      /* 설치형 앱(PWA) 캐시 — 앱스 스크립트 안에서는 등록하지 않는다 */
+      var inGas = !!(typeof google !== 'undefined' && google.script && google.script.run);
+      if (!inGas && 'serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').then(function (reg) {
+            try { reg.update(); } catch (err) {}
+          }).catch(function () { /* 캐시 실패해도 앱은 그대로 동작 */ });
+        });
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>
