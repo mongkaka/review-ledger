@@ -198,6 +198,7 @@
       white-space: nowrap;
     }
     .mini-btn.on { color: #fff; background: var(--primary); }
+    .mini-btn:disabled { opacity: .55; cursor: default; }
 
     .block { margin-bottom: 13px; }
     .block-head {
@@ -266,8 +267,26 @@
       border-color: var(--primary);
     }
 
+    /* ── 방이름 편집 (칩 ↔ 5칸 입력) ── */
+    .room-editor { margin-top: 2px; }
+    .room-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .room-grid .room-input {
+      width: 100%;
+      min-height: 42px;
+      height: 42px;
+      padding: 4px 10px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 10px;
+    }
+    .room-grid .room-input:last-child { grid-column: 1 / -1; }
+    .room-edit-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .room-edit-actions .spacer { flex: 1; }
+    .room-edit-actions .mini-btn { height: 30px; padding: 0 10px; font-size: 12px; }
+
     .hint { margin: 8px 2px 0; font-size: 12.5px; font-weight: 800; color: #0f766e; }
     .hint:empty { display: none; }
+    .hint.err { color: #dc2626; }
 
     /* ── 저장 ── */
     .savebar { position: sticky; bottom: 0; z-index: 15; padding: 6px 0 10px; }
@@ -699,8 +718,27 @@
         </div>
 
         <div class="block">
-          <span class="label">방이름</span>
+          <div class="block-head">
+            <span class="label">방이름</span>
+            <button class="mini-btn" id="roomEditBtn" type="button" aria-controls="roomEditor" aria-expanded="false">편집</button>
+          </div>
           <div class="chips" id="chipsRoom"></div>
+          <div class="room-editor hidden" id="roomEditor">
+            <div class="room-grid" id="roomGrid">
+              <input class="room-input" id="roomInput0" type="text" maxlength="20" placeholder="방이름 1" aria-label="방이름 1" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput1" type="text" maxlength="20" placeholder="방이름 2" aria-label="방이름 2" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput2" type="text" maxlength="20" placeholder="방이름 3" aria-label="방이름 3" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput3" type="text" maxlength="20" placeholder="방이름 4" aria-label="방이름 4" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+              <input class="room-input" id="roomInput4" type="text" maxlength="20" placeholder="방이름 5" aria-label="방이름 5" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            </div>
+            <div class="room-edit-actions">
+              <button class="mini-btn" id="roomResetBtn" type="button">기본값</button>
+              <span class="spacer"></span>
+              <button class="mini-btn" id="roomCancelBtn" type="button">취소</button>
+              <button class="mini-btn on" id="roomSaveBtn" type="button">저장</button>
+            </div>
+            <p class="hint" id="roomEditHint"></p>
+          </div>
           <input class="gap-top" id="entryRoom" type="text" placeholder="방이름" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
 
@@ -864,6 +902,12 @@
       entryPrice: document.getElementById('entryPrice'),
       entryItem: document.getElementById('entryItem'),
       entryRoom: document.getElementById('entryRoom'),
+      roomEditBtn: document.getElementById('roomEditBtn'),
+      roomEditor: document.getElementById('roomEditor'),
+      roomResetBtn: document.getElementById('roomResetBtn'),
+      roomCancelBtn: document.getElementById('roomCancelBtn'),
+      roomSaveBtn: document.getElementById('roomSaveBtn'),
+      roomEditHint: document.getElementById('roomEditHint'),
       accountHint: document.getElementById('accountHint'),
       saveBtn: document.getElementById('saveBtn'),
       saveLabel: document.getElementById('saveLabel'),
@@ -921,7 +965,12 @@
       { label: '포토+긴텍', value: '포토+긴텍' },
       { label: '포토+간단텍', value: '포토+간단텍' }
     ];
-    var ROOM_CHIPS = ['카비서', '리프', '새싹체험', '원탑', '구름'];
+    /* 방이름 칩 — 기본 5개. 편집한 이름은 localStorage(REVIEW_LEDGER_ROOM_CHIPS)에 남긴다 */
+    var DEFAULT_ROOM_CHIPS = ['카비서', '리프', '새싹체험', '원탑', '구름'];
+    var ROOM_CHIP_COUNT = DEFAULT_ROOM_CHIPS.length;
+    var LS_ROOM_CHIPS = 'REVIEW_LEDGER_ROOM_CHIPS';
+    var ROOM_NAME_MAX = 20;
+    var ROOM_CHIPS = DEFAULT_ROOM_CHIPS.slice();
     var ACCOUNTS = ['선택안함', 'sisiod', 'gos14789', 'karuno11', '양쪽(공통)'];
     var PREPAY_OPTIONS = ['원금만', '리뷰비만', '원금/리뷰비'];
 
@@ -944,6 +993,8 @@
       waitItems: [],
       saving: false,
       bulkSaving: false,
+      roomEdit: false,
+      roomSaving: false,
       summaryLoading: false
     };
 
@@ -1179,6 +1230,7 @@
       showToast('설정을 저장했어요');
       setTimeout(closeSheet, 700);
       loadSummary(false);
+      syncRoomChipsFromServer();   /* 웹앱 주소를 바꿨으면 새 서버의 방이름 칩으로 */
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -1315,6 +1367,174 @@
       paintChips('review');
       paintChips('room');
       paintChips('account');
+    }
+
+    /* ── 방이름 칩 편집 (서버 공유 + localStorage 캐시) ── */
+    function cacheRoomChips(names) {
+      return lsSet(LS_ROOM_CHIPS, JSON.stringify(names));
+    }
+
+    /* 서버・캐시에서 온 목록 다듬기 — 빈 칸・중복 빼고 최대 5개 */
+    function cleanRoomChipList(values) {
+      var out = [];
+      var seen = {};
+      if (!values || !values.length) return out;
+      for (var i = 0; i < values.length && out.length < ROOM_CHIP_COUNT; i++) {
+        var name = String(values[i] == null ? '' : values[i]).trim();
+        if (!name) continue;
+        if (name.length > ROOM_NAME_MAX) name = name.slice(0, ROOM_NAME_MAX);
+        if (Object.prototype.hasOwnProperty.call(seen, name)) continue;
+        seen[name] = true;
+        out.push(name);
+      }
+      return out;
+    }
+
+    /* 앱을 열 때 서버(폰・태블릿 공유)에서 칩을 받아 화면・캐시에 반영.
+       서버가 없거나(getRoomChips 모르는 버전 6)·오프라인이면 캐시 그대로 둔다. */
+    function syncRoomChipsFromServer() {
+      callServer('getRoomChips', [], function (res) {
+        if (!res || res.ok !== true) return;
+        var names = cleanRoomChipList(res.chips);
+        if (!names.length) return;
+        ROOM_CHIPS = names;
+        cacheRoomChips(names);
+        paintChips('room');
+      }, function () { /* 서버 미연결 → localStorage 캐시 */ });
+    }
+
+    function roomInputs() {
+      var out = [];
+      for (var i = 0; i < ROOM_CHIP_COUNT; i++) out.push(document.getElementById('roomInput' + i));
+      return out;
+    }
+
+    /* 5개 이름 다듬기 — 빈 칸은 그 자리 기본값, 같은 이름 둘은 거절 */
+    function normalizeRoomNames(values) {
+      var names = [];
+      var seen = {};
+      for (var i = 0; i < ROOM_CHIP_COUNT; i++) {
+        var name = String(values && values[i] != null ? values[i] : '').trim();
+        if (name.length > ROOM_NAME_MAX) name = name.slice(0, ROOM_NAME_MAX);
+        if (!name) name = DEFAULT_ROOM_CHIPS[i];
+        if (Object.prototype.hasOwnProperty.call(seen, name)) {
+          return { ok: false, names: names, duplicate: name };
+        }
+        seen[name] = true;
+        names.push(name);
+      }
+      return { ok: true, names: names, duplicate: '' };
+    }
+
+    function loadRoomChips() {
+      var raw = lsGet(LS_ROOM_CHIPS);
+      if (!raw) return DEFAULT_ROOM_CHIPS.slice();
+      var saved = null;
+      try { saved = JSON.parse(raw); } catch (err) { saved = null; }
+      var chips = cleanRoomChipList(saved);
+      return chips.length ? chips : DEFAULT_ROOM_CHIPS.slice();
+    }
+
+    function setRoomEditHint(text, isError) {
+      if (!els.roomEditHint) return;
+      els.roomEditHint.textContent = text || '';
+      els.roomEditHint.className = 'hint' + (isError ? ' err' : '');
+    }
+
+    function setRoomEditorOpen(open) {
+      state.roomEdit = !!open;
+      if (els.roomEditor) els.roomEditor.className = 'room-editor' + (open ? '' : ' hidden');
+      var box = document.getElementById('chipsRoom');
+      if (box) box.className = 'chips' + (open ? ' hidden' : '');
+      if (els.roomEditBtn) {
+        els.roomEditBtn.className = 'mini-btn' + (open ? ' on' : '');
+        els.roomEditBtn.textContent = open ? '닫기' : '편집';
+        els.roomEditBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+    }
+
+    function openRoomEditor() {
+      var inputs = roomInputs();
+      for (var i = 0; i < inputs.length; i++) {
+        if (inputs[i]) inputs[i].value = ROOM_CHIPS[i] || '';
+      }
+      setRoomEditHint('');
+      setRoomEditorOpen(true);
+      try { if (inputs[0] && inputs[0].focus) inputs[0].focus(); } catch (err) {}
+    }
+
+    function closeRoomEditor() {
+      setRoomEditHint('');
+      setRoomEditorOpen(false);
+      paintChips('room');
+    }
+
+    function fillDefaultRoomNames() {
+      var inputs = roomInputs();
+      for (var i = 0; i < inputs.length; i++) {
+        if (inputs[i]) inputs[i].value = DEFAULT_ROOM_CHIPS[i];
+      }
+      setRoomEditHint('기본 이름으로 채웠어요. 저장을 누르면 반영돼요.');
+    }
+
+    /* 입력칸에 지금 들어 있는 방이름이 몇 번째 칩인지 */
+    function selectedRoomIndex() {
+      var current = String(els.entryRoom ? els.entryRoom.value : '').trim();
+      if (!current) return -1;
+      for (var i = 0; i < ROOM_CHIPS.length; i++) if (ROOM_CHIPS[i] === current) return i;
+      return -1;
+    }
+
+    function setRoomSaving(busy) {
+      state.roomSaving = !!busy;
+      if (els.roomSaveBtn) {
+        els.roomSaveBtn.disabled = !!busy;
+        els.roomSaveBtn.textContent = busy ? '저장 중…' : '저장';
+      }
+      if (els.roomCancelBtn) els.roomCancelBtn.disabled = !!busy;
+      if (els.roomResetBtn) els.roomResetBtn.disabled = !!busy;
+    }
+
+    function saveRoomEditor() {
+      if (state.roomSaving) return;
+
+      var inputs = roomInputs();
+      var values = [];
+      for (var i = 0; i < inputs.length; i++) values.push(inputs[i] ? inputs[i].value : '');
+
+      var norm = normalizeRoomNames(values);
+      if (!norm.ok) {
+        setRoomEditHint("'" + norm.duplicate + "' 이름이 두 번 들어 있어요. 다르게 바꿔 주세요.", true);
+        showToast('같은 방이름이 두 번 있어요');
+        return;
+      }
+
+      var picked = selectedRoomIndex();
+      setRoomEditHint('');
+      setRoomSaving(true);
+
+      callServer('saveRoomChips', [norm.names], function (res) {
+        setRoomSaving(false);
+        if (!res || res.ok !== true) {
+          var msg = (res && res.message) ? res.message : '방이름을 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+          setRoomEditHint(msg, true);
+          showToast('방이름을 저장하지 못했어요');
+          return;   /* 실패하면 편집 모드를 유지 */
+        }
+        var names = cleanRoomChipList(res.chips);
+        if (!names.length) names = norm.names;
+        ROOM_CHIPS = names;
+        cacheRoomChips(names);
+        /* 고른 칩이 있으면 이름이 바뀌어도 그 칸을 그대로 따라가게 */
+        if (picked >= 0 && els.entryRoom && names[picked]) els.entryRoom.value = names[picked];
+        closeRoomEditor();
+        showToast('방이름을 저장했어요');
+      }, function (err) {
+        setRoomSaving(false);
+        var msg = '방이름을 저장하지 못했어요' + (err && err.message ? ' (' + err.message + ')' : '');
+        setRoomEditHint(msg, true);
+        showToast('방이름을 저장하지 못했어요');
+      });
     }
 
     function pickChip(group, value) {
@@ -2339,6 +2559,8 @@
      *  7. 시작
      * ══════════════════════════════════════════════════════════════ */
     function start() {
+      ROOM_CHIPS = loadRoomChips();
+      setRoomEditorOpen(false);   /* 처음에는 칩만 보이고 편집칸은 닫힌 채 */
       paintAllChips();
       buildPricePills();
       buildWaitSegs();
@@ -2401,6 +2623,29 @@
       els.qtyCustom.addEventListener('input', function () { onQtyChanged(); });
       els.entryRoom.addEventListener('input', function () { paintChips('room'); });
 
+      /* 방이름 칩 편집 */
+      if (els.roomEditBtn) els.roomEditBtn.addEventListener('click', function () {
+        if (state.roomEdit) closeRoomEditor();
+        else openRoomEditor();
+      });
+      if (els.roomSaveBtn) els.roomSaveBtn.addEventListener('click', function () { saveRoomEditor(); });
+      if (els.roomCancelBtn) els.roomCancelBtn.addEventListener('click', function () { closeRoomEditor(); });
+      if (els.roomResetBtn) els.roomResetBtn.addEventListener('click', function () { fillDefaultRoomNames(); });
+
+      /* 방이름 입력칸의 Enter 는 장부 저장이 아니라 방이름 저장으로 */
+      var roomIns = roomInputs();
+      for (var ri = 0; ri < roomIns.length; ri++) {
+        (function (input) {
+          if (!input) return;
+          input.addEventListener('keydown', function (ev) {
+            if (ev && (ev.key === 'Enter' || ev.keyCode === 13)) {
+              if (ev.preventDefault) ev.preventDefault();
+              saveRoomEditor();
+            }
+          });
+        })(roomIns[ri]);
+      }
+
       els.searchForm.addEventListener('submit', function (e) {
         e.preventDefault();
         runSearch();
@@ -2429,6 +2674,7 @@
       }
 
       loadSummary(true);   // 앱을 열 때 서버를 부르는 곳은 이 한 줄뿐
+      syncRoomChipsFromServer();   // 방이름 칩은 서버(폰・태블릿 공유)에서 받아 두고, 실패하면 캐시
 
       /* 설치형 앱(PWA) 캐시 — 앱스 스크립트 안에서는 등록하지 않는다 */
       var inGas = !!(typeof google !== 'undefined' && google.script && google.script.run);
