@@ -831,7 +831,7 @@
       <div class="card-head">
         <h2>대기 목록</h2>
       </div>
-      <p class="card-sub">조회를 누를 때만 시트에서 오래된 순으로 불러와요</p>
+      <p class="card-sub">조회를 누를 때만 시트에서 오래된 순으로 불러와요<br>카드 아래 <b>리뷰제출</b> · <b>최종완료</b>를 누르면 그 자리에서 시트에 기록돼요</p>
 
       <div class="seg-group" id="waitTypeSegs"></div>
       <div class="seg-group" id="kabiseoSegs"></div>
@@ -980,6 +980,8 @@
     var ROOM_CHIPS = DEFAULT_ROOM_CHIPS.slice();
     var ACCOUNTS = ['선택안함', 'sisiod', 'gos14789', 'karuno11', '양쪽(공통)'];
     var PREPAY_OPTIONS = ['원금만', '리뷰비만', '원금/리뷰비'];
+    var SUBMIT_MARK = '리뷰제출';        /* 시트 J열 값 */
+    var COMPLETE_MARK = '최종완료';      /* 시트 K열 값 */
 
     var state = {
       tab: 'entry',
@@ -998,6 +1000,7 @@
       naver: 'exclude',
       searchItems: [],
       waitItems: [],
+      waitBase: null,        /* 대기 목록 조회 때 받은 전체 건수·합계 */
       saving: false,
       bulkSaving: false,
       roomEdit: false,
@@ -2098,7 +2101,24 @@
       box.appendChild(c2);
       card.appendChild(box);
 
-      if (kind !== 'wait') {
+      if (kind === 'wait') {
+        /* 대기 목록 카드 — 조회한 그 자리에서 리뷰제출 · 최종완료만 고른다 */
+        var wActions = el('div', 'card-actions');
+        var wRow = el('div', 'act-row-2');
+        refs.submit = actionBtn('act-btn', '리뷰제출', function () { tapSubmit(card); });
+        refs.complete = actionBtn('act-btn done-btn', '최종완료', function () { tapComplete(card); });
+        wRow.appendChild(refs.submit);
+        wRow.appendChild(refs.complete);
+        wActions.appendChild(wRow);
+        card.appendChild(wActions);
+
+        refs.meta = el('div', 'meta-line');
+        refs.metaLeft = el('span', '', '');
+        refs.metaRight = el('span', '', '');
+        refs.meta.appendChild(refs.metaLeft);
+        refs.meta.appendChild(refs.metaRight);
+        card.appendChild(refs.meta);
+      } else {
         var actions = el('div', 'card-actions');
 
       /* 선입금 3버튼 */
@@ -2156,19 +2176,26 @@
       return card;
     }
 
+    /* 카드 테두리·배경 클래스 (지연 경과 · 최종완료) */
+    function cardClass(card) {
+      var it = card._item || {};
+      var cls = 'item-card';
+      if (card._kind === 'wait' && it.isOverdue) cls += ' is-overdue';
+      if (it.complete === COMPLETE_MARK) cls += ' is-done';
+      return cls;
+    }
+
     function paintCard(card) {
-      if (card._kind === 'wait') {
-        card.className = 'item-card' + (card._item && card._item.isOverdue ? ' is-overdue' : '');
-      }
+      card.className = cardClass(card);
       paintBadges(card);
       paintPrice(card);
+      paintSubmit(card);
+      paintComplete(card);
+      paintMeta(card);
       if (card._kind !== 'wait') {
         paintPrepay(card);
-        paintSubmit(card);
-        paintComplete(card);
         paintSplit(card);
         paintType(card);
-        paintMeta(card);
       }
     }
 
@@ -2201,6 +2228,7 @@
     function paintPrepay(card) {
       var current = card._item.prepay || '';
       var btns = card._refs.prepay;
+      if (!btns) return;
       for (var i = 0; i < btns.length; i++) {
         var on = btns[i].dataset.v === current;
         btns[i].className = 'act-btn' + (on ? ' on-prepay' : '');
@@ -2214,8 +2242,8 @@
     }
 
     function paintComplete(card) {
-      var done = card._item.complete === '최종완료';
-      card.className = 'item-card' + (done ? ' is-done' : '');
+      var done = card._item.complete === COMPLETE_MARK;
+      card.className = cardClass(card);
       card._refs.complete.className = 'act-btn ' + (done ? 'is-done-btn' : 'done-btn');
       card._refs.complete.textContent = done ? '최종완료 ✓' : '최종완료';
     }
@@ -2223,6 +2251,7 @@
     function paintSplit(card) {
       var it = card._item;
       var box = card._refs.splitWrap;
+      if (!box) return;
       clearNode(box);
       card._refs.splitBtn = null;
       card._refs.undoBtn = null;
@@ -2243,6 +2272,7 @@
 
     function paintType(card) {
       var it = card._item;
+      if (!card._refs.typeBtn) return;
       card._refs.typeBtn.textContent = '리뷰종류 변경 (' + (it.review || '없음') + ') ▾';
       for (var i = 0; i < card._refs.typeOpts.length; i++) {
         var on = card._refs.typeOpts[i].dataset.v === it.review;
@@ -2252,8 +2282,17 @@
 
     function paintMeta(card) {
       var it = card._item;
+      if (!card._refs.metaLeft) return;
       card._refs.metaLeft.textContent = (it.delivery || '-') + ' · ' + it.row + '행';
-      card._refs.metaRight.textContent = it.submitted ? '리뷰제출 완료' : '리뷰 미제출';
+      card._refs.metaRight.textContent = (card._kind === 'wait')
+        ? waitStateLabel(it)
+        : (it.submitted ? '리뷰제출 완료' : '리뷰 미제출');
+    }
+
+    /* 대기 목록 카드의 오른쪽 아래 문구 — 지금 어느 대기에 걸려 있는지 */
+    function waitStateLabel(it) {
+      if (it.complete === COMPLETE_MARK) return '최종완료';
+      return it.submitted ? '입금대기' : '리뷰대기';
     }
 
     function togglePicker(card) {
@@ -2264,13 +2303,92 @@
 
     function renderCards(container, items, kind) {
       clearNode(container);
+      container._cards = [];
       if (!items || !items.length) {
         container.appendChild(el('div', 'empty',
           kind === 'wait' ? '조건에 맞는 대기 건이 없어요.' : '조건에 맞는 미완료 건이 없어요.'));
         return;
       }
       for (var i = 0; i < items.length; i++) {
-        container.appendChild(createCard(items[i], kind, items, container));
+        var card = createCard(items[i], kind, items, container);
+        container._cards.push(card);
+        container.appendChild(card);
+      }
+    }
+
+    /* ── 대기 목록 다시 그리기 ──
+     * 처리된 건(리뷰제출 · 최종완료)은 지금 보고 있는 대기에서 빠지므로 목록에서도 뺀다.
+     * 남은 건수·합계·기간초과도 같이 맞춰서 헤더 문구가 어긋나지 않게 한다.
+     */
+    function waitMatches(it) {
+      var type = (state.waitBase && state.waitBase.waitType) ? state.waitBase.waitType : state.waitType;
+      if (it.complete === COMPLETE_MARK) return false;
+      if (type === 'deposit') return it.submitted === SUBMIT_MARK;
+      return !it.submitted;
+    }
+
+    function waitCounts() {
+      var base = state.waitBase || {};
+      var counts = {
+        count: base.count || 0,
+        totalAmount: base.totalAmount || 0,
+        overdueCount: base.overdueCount || 0,
+        truncated: !!base.truncated,
+        rowCount: base.rowCount || 0,
+        waitType: base.waitType || state.waitType,
+        kabiseo: base.kabiseo || state.kabiseo,
+        coupang: base.coupang || state.coupang,
+        naver: base.naver || state.naver
+      };
+      for (var i = 0; i < state.waitItems.length; i++) {
+        var it = state.waitItems[i];
+        if (!it._waitHidden) continue;
+        counts.count = Math.max(0, counts.count - 1);
+        counts.totalAmount = Math.max(0, counts.totalAmount - (Number(it.amount) || 0));
+        if (it.isOverdue) counts.overdueCount = Math.max(0, counts.overdueCount - 1);
+      }
+      return counts;
+    }
+
+    function refreshWaitList() {
+      if (!state.waitItems || !state.waitItems.length) return;
+      var shown = [];
+      for (var i = 0; i < state.waitItems.length; i++) {
+        var it = state.waitItems[i];
+        it._waitHidden = !waitMatches(it);
+        if (!it._waitHidden) shown.push(it);
+      }
+      renderCards(els.waitResults, shown, 'wait');
+      renderWaitStatus(waitCounts());
+    }
+
+    /* ── 같은 행의 다른 목록 사본(제출/입금확인 · 대기 목록)도 같은 값으로 ── */
+    function applyRowTo(list, container, row, patch) {
+      if (!list || !list.length) return;
+      var cards = (container && container._cards) ? container._cards : [];
+      var i, k;
+      for (i = 0; i < list.length; i++) {
+        if (list[i].row !== row) continue;
+        for (k in patch) {
+          if (Object.prototype.hasOwnProperty.call(patch, k)) list[i][k] = patch[k];
+        }
+      }
+      for (i = 0; i < cards.length; i++) {
+        if (cards[i]._item && cards[i]._item.row === row) paintCard(cards[i]);
+      }
+    }
+
+    function syncRow(row, patch) {
+      applyRowTo(state.searchItems, els.searchResults, row, patch);
+      if (state.waitItems && state.waitItems.length) {
+        var hit = false;
+        for (var i = 0; i < state.waitItems.length; i++) {
+          if (state.waitItems[i].row === row) { hit = true; break; }
+        }
+        if (hit) {
+          applyRowTo(state.waitItems, els.waitResults, row, patch);
+          refreshWaitList();    /* 바뀐 값이 대기 조건과 맞지 않으면 목록에서 뺀다 */
+        }
       }
     }
 
@@ -2286,14 +2404,7 @@
 
     /* 카드 한 장만 다시 그리기 (바뀐 값이 화면에 바로 보이게) */
     function repaint(card) {
-      paintBadges(card);
-      paintSubmit(card);
-      paintComplete(card);
-      paintPrepay(card);
-      paintSplit(card);
-      paintPrice(card);
-      paintType(card);
-      paintMeta(card);
+      paintCard(card);
     }
 
     /* ── 선입금 3버튼 ── */
@@ -2335,7 +2446,7 @@
       if (card._task) return;
 
       var prev = it.submitted || '';
-      var next = prev ? '' : '리뷰제출';
+      var next = prev ? '' : SUBMIT_MARK;
 
       it.submitted = next;
       paintBadges(card);
@@ -2343,10 +2454,15 @@
       paintMeta(card);
       card._task = 'submit';
 
-      callServer('setRowSubmitted', [it.row, next === '리뷰제출', it.item], function (res) {
+      /* 대기 목록이면 처리된 순간 바로 빼 둔다 (실제 저장이 실패하면 되돌린다) */
+      var leaving = (card._kind === 'wait') && !waitMatches(it);
+      if (leaving) refreshWaitList();
+
+      callServer('setRowSubmitted', [it.row, next === SUBMIT_MARK, it.item], function (res) {
         card._task = '';
         if (!res || res.ok !== true) {
           it.submitted = prev;
+          if (leaving) refreshWaitList();
           paintBadges(card);
           paintSubmit(card);
           paintMeta(card);
@@ -2357,10 +2473,18 @@
         paintBadges(card);
         paintSubmit(card);
         paintMeta(card);
-        showToast(it.submitted ? '리뷰제출로 기록했어요' : '리뷰제출을 해제했어요');
+        syncRow(it.row, { submitted: it.submitted });
+        if (card._kind === 'wait') {
+          showToast(it.submitted
+            ? '리뷰제출로 기록했어요 — 대기 목록에서 뺐어요'
+            : '리뷰제출을 해제했어요 — 대기 목록에서 뺐어요');
+        } else {
+          showToast(it.submitted ? '리뷰제출로 기록했어요' : '리뷰제출을 해제했어요');
+        }
       }, function (err) {
         card._task = '';
         it.submitted = prev;
+        if (leaving) refreshWaitList();
         paintBadges(card);
         paintSubmit(card);
         paintMeta(card);
@@ -2374,35 +2498,50 @@
       var it = card._item;
       if (card._task) return;
 
-      var prevDone = it.complete === '최종완료';
+      var prevDone = it.complete === COMPLETE_MARK;
       var nextDone = !prevDone;
 
-      it.complete = nextDone ? '최종완료' : '';
+      it.complete = nextDone ? COMPLETE_MARK : '';
       paintBadges(card);
       paintComplete(card);
       paintSplit(card);
+      paintMeta(card);
       card._task = 'complete';
+
+      var leaving = (card._kind === 'wait') && !waitMatches(it);
+      if (leaving) refreshWaitList();
       showToast(nextDone ? '최종완료로 기록했어요' : '최종완료를 되돌렸어요');
 
       callServer('setRowComplete', [it.row, nextDone, it.item], function (res) {
         card._task = '';
         if (!res || res.ok !== true) {
-          it.complete = prevDone ? '최종완료' : '';
+          it.complete = prevDone ? COMPLETE_MARK : '';
+          if (leaving) refreshWaitList();
           paintBadges(card);
           paintComplete(card);
           paintSplit(card);
+          paintMeta(card);
           showToast((res && res.message) ? res.message : '저장하지 못했어요');
           return;
         }
-        if (card._kind === 'wait' && nextDone) {
-          card._refs.metaRight.textContent = '최종완료 — 다시 조회하면 빠져요';
-        }
-      }, function (err) {
-        card._task = '';
-        it.complete = prevDone ? '최종완료' : '';
+        var doneNow = (typeof res.complete === 'boolean') ? res.complete : nextDone;
+        it.complete = doneNow ? COMPLETE_MARK : '';
         paintBadges(card);
         paintComplete(card);
         paintSplit(card);
+        paintMeta(card);
+        syncRow(it.row, { complete: it.complete });
+        if (card._kind === 'wait') {
+          showToast((doneNow ? '최종완료로 기록했어요' : '최종완료를 되돌렸어요') + ' — 대기 목록에서 뺐어요');
+        }
+      }, function (err) {
+        card._task = '';
+        it.complete = prevDone ? COMPLETE_MARK : '';
+        if (leaving) refreshWaitList();
+        paintBadges(card);
+        paintComplete(card);
+        paintSplit(card);
+        paintMeta(card);
         showToast('저장하지 못했어요. 다시 눌러 주세요' +
           (err && err.message ? ' (' + err.message + ')' : ''));
       });
@@ -2780,10 +2919,23 @@
             els.waitResults.appendChild(el('div', 'error',
               (res && res.message) ? res.message : '대기 목록을 받지 못했어요.'));
             els.waitStatus.textContent = '';
+            state.waitItems = [];
+            state.waitBase = null;
             return;
           }
 
           state.waitItems = res.rows || [];
+          state.waitBase = {
+            count: res.count || 0,
+            totalAmount: res.totalAmount || 0,
+            overdueCount: res.overdueCount || 0,
+            truncated: !!res.truncated,
+            rowCount: res.rows ? res.rows.length : 0,
+            waitType: res.waitType || state.waitType,
+            kabiseo: res.kabiseo || state.kabiseo,
+            coupang: res.coupang || state.coupang,
+            naver: res.naver || state.naver
+          };
           renderWaitStatus(res);
           renderCards(els.waitResults, state.waitItems, 'wait');
         },
@@ -2795,6 +2947,8 @@
             '대기 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.' +
             (err && err.message ? ' (' + err.message + ')' : '')));
           els.waitStatus.textContent = '';
+          state.waitItems = [];
+          state.waitBase = null;
         });
     }
 
@@ -2807,7 +2961,7 @@
         ? ('⚠️ 기간초과 미제출 ' + (res.overdueCount || 0) + '건 (네이버 6일↑·기타 4일↑) · ')
         : '';
       var line = prefix + typeLabel + ' ' + (res.count || 0) + '건 · 합계 ' + money(res.totalAmount || 0) + '원 · ' + kLabel + ' · ' + cLabel + ' · ' + nLabel + ' (오래된 순)';
-      if (res.truncated) line += ' · ' + (res.rows ? res.rows.length : 0) + '건만 표시';
+      if (res.truncated) line += ' · ' + (res.rows ? res.rows.length : (res.rowCount || 0)) + '건만 표시';
       els.waitStatus.textContent = line;
     }
 

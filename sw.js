@@ -5,7 +5,7 @@
  *    (언어 데이터는 Tesseract 가 자체 IndexedDB 에 캐시하므로 서비스 워커 캐시는 필요 없다)
  *  · index.html 은 네트워크 우선 → 새 버전이 바로 반영되고, 오프라인이면 캐시로 연다.
  */
-var CACHE_NAME = 'review-ledger-v4';
+var CACHE_NAME = 'review-ledger-v5';
 var CACHE_FILES = [
   './',
   './index.html',
