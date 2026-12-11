@@ -1,7 +1,7 @@
 {
-  "name": "리뷰 장부",
-  "short_name": "리뷰장부",
-  "description": "리뷰 장부 · 장부 입력 / 제출·입금확인 / 대기 목록",
+  "name": "업무일지",
+  "short_name": "업무일지",
+  "description": "업무일지 · 장부 입력 / 제출·입금확인 / 대기 목록",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
