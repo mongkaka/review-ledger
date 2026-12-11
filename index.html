@@ -831,12 +831,13 @@
       <div class="card-head">
         <h2>대기 목록</h2>
       </div>
-      <p class="card-sub">조회를 누를 때만 시트에서 오래된 순으로 불러와요<br>카드 아래 <b>리뷰제출</b> · <b>최종완료</b>를 누르면 그 자리에서 시트에 기록돼요</p>
+      <p class="card-sub">조회를 누를 때만 시트에서 오래된 순으로 불러와요<br>카드 아래 <b>리뷰제출</b> · <b>최종완료</b>를 누르면 그 자리에서 시트에 기록돼요<br>맨 아래 <b>기본순</b> · <b>금액 큰 순서</b>로 보이는 순서를 바꿀 수 있어요</p>
 
       <div class="seg-group" id="waitTypeSegs"></div>
       <div class="seg-group" id="kabiseoSegs"></div>
       <div class="seg-group" id="coupangSegs"></div>
       <div class="seg-group" id="naverSegs"></div>
+      <div class="seg-group" id="waitSortSegs"></div>
 
       <div class="btn-row">
         <button class="btn btn-primary" id="waitSearchBtn" type="button">
@@ -940,6 +941,7 @@
       kabiseoSegs: document.getElementById('kabiseoSegs'),
       coupangSegs: document.getElementById('coupangSegs'),
       naverSegs: document.getElementById('naverSegs'),
+      waitSortSegs: document.getElementById('waitSortSegs'),
       waitSearchBtn: document.getElementById('waitSearchBtn'),
       waitLabel: document.getElementById('waitLabel'),
       waitStatus: document.getElementById('waitStatus'),
@@ -994,10 +996,12 @@
       kabBtns: [],
       coupBtns: [],
       naverBtns: [],
+      sortBtns: [],
       waitType: 'review',
       kabiseo: 'exclude',
       coupang: 'exclude',
       naver: 'exclude',
+      sort: 'default',        /* 'default' 오래된 순 | 'amount' 금액 큰 순서 */
       searchItems: [],
       waitItems: [],
       waitBase: null,        /* 대기 목록 조회 때 받은 전체 건수·합계 */
@@ -2358,7 +2362,7 @@
         it._waitHidden = !waitMatches(it);
         if (!it._waitHidden) shown.push(it);
       }
-      renderCards(els.waitResults, shown, 'wait');
+      renderCards(els.waitResults, sortWaitItems(shown), 'wait');
       renderWaitStatus(waitCounts());
     }
 
@@ -2803,6 +2807,10 @@
         { mode: 'exclude', label: '네이버 제외' },
         { mode: 'include', label: '네이버 포함' }
       ];
+      var sorts = [
+        { mode: 'default', label: '기본순' },
+        { mode: 'amount', label: '금액 큰 순서' }
+      ];
 
       clearNode(els.waitTypeSegs);
       state.waitBtns = [];
@@ -2856,6 +2864,19 @@
         })(nav[m]);
       }
 
+      clearNode(els.waitSortSegs);
+      state.sortBtns = [];
+      for (var n = 0; n < sorts.length; n++) {
+        (function (def) {
+          var b = el('button', 'seg-btn', def.label);
+          b.type = 'button';
+          b.dataset.waitSort = def.mode;
+          b.addEventListener('click', function () { setWaitSort(def.mode); });
+          els.waitSortSegs.appendChild(b);
+          state.sortBtns.push(b);
+        })(sorts[n]);
+      }
+
       paintWaitSegs();
     }
 
@@ -2879,6 +2900,33 @@
       paintWaitSegs();
     }
 
+    /* 정렬은 조회 조건이 아니라 보이는 순서만 바꾼다 → 다시 조회하지 않고 지금 목록만 다시 그린다 */
+    function setWaitSort(mode) {
+      state.sort = (mode === 'amount') ? 'amount' : 'default';
+      paintWaitSegs();
+      if (state.waitItems && state.waitItems.length) refreshWaitList();
+    }
+
+    /* 대기 목록 보이는 순서
+     *  · default : 서버가 준 그대로 (오래된 순)
+     *  · amount  : 최종금액(L열) 큰 건부터 — 금액이 같으면 원래(오래된) 순서 그대로
+     */
+    function sortWaitItems(items) {
+      var arr = (items || []).slice();
+      if (state.sort !== 'amount') return arr;
+
+      var pairs = [];
+      for (var i = 0; i < arr.length; i++) pairs.push({ it: arr[i], i: i });
+      pairs.sort(function (a, b) {
+        var d = (Number(b.it.amount) || 0) - (Number(a.it.amount) || 0);
+        return d !== 0 ? d : (a.i - b.i);
+      });
+
+      var out = [];
+      for (var k = 0; k < pairs.length; k++) out.push(pairs[k].it);
+      return out;
+    }
+
     function paintWaitSegs() {
       var i, on;
       for (i = 0; i < state.waitBtns.length; i++) {
@@ -2896,6 +2944,10 @@
       for (i = 0; i < state.naverBtns.length; i++) {
         on = state.naverBtns[i].dataset.naver === state.naver;
         state.naverBtns[i].className = 'seg-btn' + (on ? ' active' : '');
+      }
+      for (i = 0; i < state.sortBtns.length; i++) {
+        on = state.sortBtns[i].dataset.waitSort === state.sort;
+        state.sortBtns[i].className = 'seg-btn' + (on ? ' active' : '');
       }
     }
 
@@ -2937,7 +2989,7 @@
             naver: res.naver || state.naver
           };
           renderWaitStatus(res);
-          renderCards(els.waitResults, state.waitItems, 'wait');
+          renderCards(els.waitResults, sortWaitItems(state.waitItems), 'wait');
         },
         function (err) {
           state.waitLoading = false;
@@ -2960,7 +3012,8 @@
       var prefix = (res.waitType === 'review')
         ? ('⚠️ 기간초과 미제출 ' + (res.overdueCount || 0) + '건 (네이버 6일↑·기타 4일↑) · ')
         : '';
-      var line = prefix + typeLabel + ' ' + (res.count || 0) + '건 · 합계 ' + money(res.totalAmount || 0) + '원 · ' + kLabel + ' · ' + cLabel + ' · ' + nLabel + ' (오래된 순)';
+      var sLabel = (state.sort === 'amount') ? '금액 큰 순' : '오래된 순';
+      var line = prefix + typeLabel + ' ' + (res.count || 0) + '건 · 합계 ' + money(res.totalAmount || 0) + '원 · ' + kLabel + ' · ' + cLabel + ' · ' + nLabel + ' (' + sLabel + ')';
       if (res.truncated) line += ' · ' + (res.rows ? res.rows.length : (res.rowCount || 0)) + '건만 표시';
       els.waitStatus.textContent = line;
     }
@@ -2979,6 +3032,7 @@
       setKabiseo('exclude');
       setCoupang('exclude');
       setNaver('exclude');
+      setWaitSort('default');
       showTab('entry');
 
       els.tabEntry.addEventListener('click', function () { showTab('entry'); });
