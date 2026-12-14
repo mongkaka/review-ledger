@@ -106,20 +106,40 @@
     }
     .summary-pill {
       display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1px;
       padding: 4px 9px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: 14px;
       font-size: 11px;
       font-weight: 800;
       letter-spacing: -0.2px;
       box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+      max-width: 100%;
+      min-width: 0;
+    }
+    .summary-pill .sum-line {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 5px;
+      min-width: 0;
+      line-height: 1.25;
+    }
+    .summary-pill .sum-line .pill-value { min-width: 0; }
+    .summary-pill .sum-last {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--muted);
       white-space: nowrap;
     }
-    .summary-pill .pill-label { color: var(--primary); font-weight: 800; }
-    .summary-pill .pill-value { color: var(--text); }
+    .summary-pill .sum-last .pill-label { color: var(--muted); font-weight: 700; }
+    .summary-pill .sum-last .pill-value { color: var(--muted); }
+    .summary-pill .pill-label { color: var(--primary); font-weight: 800; white-space: nowrap; }
+    .summary-pill .pill-value { color: var(--text); white-space: nowrap; }
     .refresh-btn {
       border: 0;
       width: 20px;
@@ -689,10 +709,16 @@
     <div class="brandline">
       <h1>📒 업무일지</h1>
       <div class="brand-right">
-        <div class="summary-pill">
-          <span class="pill-label">오늘</span>
-          <span class="pill-value" id="todaySummary">불러오는 중…</span>
-          <button class="refresh-btn" id="summaryRefreshBtn" type="button" title="금일 요약 새로고침">↻</button>
+        <div class="summary-pill" id="summaryPill">
+          <div class="sum-line sum-last" id="lastWeekSummary" hidden>
+            <span class="pill-label" id="lastWeekLabel">지난주</span>
+            <span class="pill-value" id="lastWeekValue"></span>
+          </div>
+          <div class="sum-line">
+            <span class="pill-label">오늘</span>
+            <span class="pill-value" id="todaySummary">불러오는 중…</span>
+            <button class="refresh-btn" id="summaryRefreshBtn" type="button" title="금일 요약 새로고침">↻</button>
+          </div>
         </div>
         <button class="gear-btn" id="gearBtn" type="button" title="설정" aria-label="설정">⚙️</button>
       </div>
@@ -942,6 +968,9 @@
       panelWaiting: document.getElementById('panelWaiting'),
 
       todaySummary: document.getElementById('todaySummary'),
+      lastWeekSummary: document.getElementById('lastWeekSummary'),
+      lastWeekLabel: document.getElementById('lastWeekLabel'),
+      lastWeekValue: document.getElementById('lastWeekValue'),
       summaryRefreshBtn: document.getElementById('summaryRefreshBtn'),
 
       bulkToggle: document.getElementById('bulkToggle'),
@@ -1074,6 +1103,7 @@
       review: '채팅확인',
       account: DEFAULT_ACCOUNT,
       accountAuto: false,     /* 수량 2 이상 → 양쪽(공통) 자동 */
+      accountShopAuto: false, /* 비쿠팡 구입처 → karuno11 자동 */
       accountPicked: false    /* 사용자가 계정 칩을 직접 눌렀는지 */
     };
 
@@ -1307,11 +1337,56 @@
     function renderSummary(summary) {
       if (!summary) {
         els.todaySummary.textContent = '-';
+        renderLastWeek(null);
         return;
       }
       var qty = summary.todayQtyText || (money(summary.todayQty) + '개');
       var amount = summary.todayAmountText || (money(summary.todayAmount) + '원');
       els.todaySummary.textContent = qty + ' · ' + amount;
+      renderLastWeek(summary);
+    }
+
+    /* ── 지난주 같은 요일(7일 전) 비교 ──
+     * 서버가 lastWeekQty · lastWeekQtyText · lastWeekAmount · lastWeekAmountText · lastWeekDate 를 주면
+     * 오늘 수량·금액 바로 위에 한 줄로 보여 준다. 아직 없는 서버(구버전)면 줄을 감춘다.
+     */
+    function lastWeekLineOf(summary) {
+      var s = summary || {};
+      var hasQty = (s.lastWeekQty != null) || !!s.lastWeekQtyText;
+      var hasAmount = (s.lastWeekAmount != null) || !!s.lastWeekAmountText;
+      if (!hasQty && !hasAmount && !s.lastWeekDate) return null;
+
+      var qtyText = s.lastWeekQtyText || ((s.lastWeekQty != null) ? money(s.lastWeekQty) + '개' : '-');
+      var amountText = s.lastWeekAmountText || ((s.lastWeekAmount != null) ? money(s.lastWeekAmount) + '원' : '-');
+      var dateText = String(s.lastWeekDate == null ? '' : s.lastWeekDate).trim();
+      return {
+        label: dateText ? ('지난주 ' + dateText) : '지난주',
+        value: qtyText + ' · ' + amountText
+      };
+    }
+
+    function renderLastWeek(summary) {
+      if (!els.lastWeekSummary) return;
+      var line = lastWeekLineOf(summary);
+      if (!line) {
+        els.lastWeekSummary.hidden = true;
+        els.lastWeekSummary.className = 'sum-line sum-last hidden';
+        if (els.lastWeekLabel) els.lastWeekLabel.textContent = '지난주';
+        if (els.lastWeekValue) els.lastWeekValue.textContent = '';
+        return;
+      }
+      els.lastWeekSummary.hidden = false;
+      els.lastWeekSummary.className = 'sum-line sum-last';
+      if (els.lastWeekLabel) els.lastWeekLabel.textContent = line.label;
+      if (els.lastWeekValue) els.lastWeekValue.textContent = line.value;
+    }
+
+    /* 응답에서 요약 객체를 꺼낸다 (summary 안에 있거나, 구버전처럼 최상위에 바로 있거나) */
+    function summaryOf(res) {
+      if (!res) return null;
+      if (res.summary) return res.summary;
+      if (res.todayQty != null || res.todayQtyText || res.lastWeekQty != null) return res;
+      return null;
     }
 
     function loadSummary(silent) {
@@ -1324,16 +1399,16 @@
         if (els.summaryRefreshBtn) els.summaryRefreshBtn.disabled = false;
         if (!res || res.ok !== true) {
           if (!silent) showToast((res && res.message) || '금일 요약을 읽지 못했어요');
-          if (!summary_rendered) els.todaySummary.textContent = '-';
+          if (!summary_rendered) { els.todaySummary.textContent = '-'; renderLastWeek(null); }
           return;
         }
         summary_rendered = true;
-        renderSummary(res.summary);
+        renderSummary(summaryOf(res));
       }, function (err) {
         state.summaryLoading = false;
         if (els.summaryRefreshBtn) els.summaryRefreshBtn.disabled = false;
         if (!silent) showToast('금일 요약을 읽지 못했어요' + (err && err.message ? ' (' + err.message + ')' : ''));
-        if (!summary_rendered) els.todaySummary.textContent = '-';
+        if (!summary_rendered) { els.todaySummary.textContent = '-'; renderLastWeek(null); }
       });
     }
     var summary_rendered = false;
@@ -1616,6 +1691,7 @@
           entryState.shopCustom = true;
           els.shopCustom.className = 'gap-top';
           paintChips('shop');
+          onShopChanged();
           try { els.shopCustom.focus(); } catch (err) {}
           return;
         }
@@ -1623,6 +1699,7 @@
         entryState.shop = value;
         els.shopCustom.className = 'hidden gap-top';
         paintChips('shop');
+        onShopChanged();
         return;
       }
 
@@ -1656,6 +1733,7 @@
       if (group === 'account') {
         entryState.account = value || DEFAULT_ACCOUNT;
         entryState.accountAuto = false;
+        entryState.accountShopAuto = false;
         entryState.accountPicked = true;
         paintChips('account');
         paintAccountHint('');
@@ -1671,25 +1749,54 @@
       return isFinite(n) ? n : 0;
     }
 
-    function applyAutoAccount(qty, account, auto, picked) {
-      var n = qtyNumber(qty);
-      var current = account || DEFAULT_ACCOUNT;
-      if (n >= 2 && !picked) {
-        return { account: '양쪽(공통)', accountAuto: true, hint: '수량 ' + n + ' → 계정을 양쪽(공통)으로 맞췄어요' };
-      }
-      if (n < 2 && auto) {
-        return { account: DEFAULT_ACCOUNT, accountAuto: false, hint: '' };
-      }
-      return { account: current, accountAuto: !!auto, hint: '' };
-    }
-
     function onQtyChanged() {
       var rawQty = entryState.qtyCustom ? els.qtyCustom.value : entryState.qty;
-      var r = applyAutoAccount(rawQty, entryState.account, entryState.accountAuto, entryState.accountPicked);
+      applyAccountRulesToState(rawQty);
+    }
+
+    /* ── 구입처·수량 → 계정 (순수 함수) ──
+     *  ① 수량 2 이상             → 양쪽(공통)
+     *  ② 쿠팡이 아닌 구입처      → karuno11
+     *  ③ 쿠팡 · 수량 1           → sisiod
+     * 사용자가 계정 칩을 직접 누른 뒤(picked)에는 수량이 바뀌어도 그대로 둔다.
+     */
+    function isCoupangShop(shop, custom) {
+      if (custom) return false;
+      return String(shop == null ? '' : shop).trim() === '쿠팡';
+    }
+
+    function applyAccountRules(shop, custom, qty, account, picked) {
+      var current = account || DEFAULT_ACCOUNT;
+      if (picked) return { account: current, accountAuto: false, accountShopAuto: false, hint: '' };
+      var n = qtyNumber(qty);
+      if (n >= 2) {
+        return { account: '양쪽(공통)', accountAuto: true, accountShopAuto: false,
+                 hint: '수량 ' + n + ' → 계정을 양쪽(공통)으로 맞췄어요' };
+      }
+      if (!isCoupangShop(shop, custom)) {
+        return { account: 'karuno11', accountAuto: false, accountShopAuto: true,
+                 hint: '비쿠팡 구입처 → 계정 karuno11' };
+      }
+      return { account: DEFAULT_ACCOUNT, accountAuto: false, accountShopAuto: false, hint: '' };
+    }
+
+    function applyAccountRulesToState(rawQty) {
+      var r = applyAccountRules(entryState.shop, entryState.shopCustom, rawQty,
+                                entryState.account, entryState.accountPicked);
       entryState.account = r.account;
-      entryState.accountAuto = r.accountAuto;
+      entryState.accountAuto = !!r.accountAuto;
+      entryState.accountShopAuto = !!r.accountShopAuto;
       paintChips('account');
       paintAccountHint(r.hint);
+    }
+
+    /* 구입처를 바꾸면 계정도 그 구입처 기준으로 다시 맞춘다 (비쿠팡 → karuno11).
+     * 이후 계정 칩을 직접 누르면 그 값이 그대로 유지된다.
+     */
+    function onShopChanged() {
+      entryState.accountPicked = false;
+      var rawQty = entryState.qtyCustom ? els.qtyCustom.value : entryState.qty;
+      applyAccountRulesToState(rawQty);
     }
 
     function paintAccountHint(hint) {
@@ -1843,6 +1950,7 @@
       entryState.review = '채팅확인';
       entryState.account = DEFAULT_ACCOUNT;
       entryState.accountAuto = false;
+      entryState.accountShopAuto = false;
       entryState.accountPicked = false;
       paintAllChips();
       onQtyChanged();
@@ -2464,6 +2572,7 @@
       var base = state.waitBase || {};
       var counts = {
         count: base.count || 0,
+        totalQty: base.totalQty || 0,
         totalAmount: base.totalAmount || 0,
         overdueCount: base.overdueCount || 0,
         truncated: !!base.truncated,
@@ -2477,6 +2586,7 @@
         var it = state.waitItems[i];
         if (!it._waitHidden) continue;
         counts.count = Math.max(0, counts.count - 1);
+        counts.totalQty = Math.max(0, counts.totalQty - qtyNumber(it.qty));
         counts.totalAmount = Math.max(0, counts.totalAmount - (Number(it.amount) || 0));
         if (it.isOverdue) counts.overdueCount = Math.max(0, counts.overdueCount - 1);
       }
@@ -3108,6 +3218,7 @@
           state.waitItems = res.rows || [];
           state.waitBase = {
             count: res.count || 0,
+            totalQty: waitTotalQtyOf(res),
             totalAmount: res.totalAmount || 0,
             overdueCount: res.overdueCount || 0,
             truncated: !!res.truncated,
@@ -3133,6 +3244,21 @@
         });
     }
 
+    /* ── 대기 목록 총 남은 수량 ──
+     * 서버가 totalQty(필터된 전체 행 수량 합) 를 주면 그 값을, 아직 없는 서버면 받은 행으로 합산한다.
+     */
+    function waitTotalQtyOf(res) {
+      if (!res) return 0;
+      if (res.totalQty != null && res.totalQty !== '') {
+        var tq = Number(res.totalQty);
+        if (isFinite(tq)) return Math.max(0, tq);
+      }
+      var sum = 0;
+      var rows = res.rows || [];
+      for (var i = 0; i < rows.length; i++) sum += qtyNumber(rows[i] && rows[i].qty);
+      return sum;
+    }
+
     function renderWaitStatus(res) {
       var typeLabel = (res.waitType === 'deposit') ? '입금대기' : '리뷰대기';
       var kLabel = (res.kabiseo === 'include') ? '카비서 포함' : '카비서 제외';
@@ -3141,8 +3267,10 @@
       var prefix = (res.waitType === 'review')
         ? ('⚠️ 기간초과 미제출 ' + (res.overdueCount || 0) + '건 (네이버 6일↑·기타 4일↑) · ')
         : '';
+      var totalQty = (res.totalQty != null) ? Number(res.totalQty) : waitTotalQtyOf(res);
+      if (!isFinite(totalQty)) totalQty = 0;
       var sLabel = (state.sort === 'amount') ? '금액 큰 순' : '오래된 순';
-      var line = prefix + typeLabel + ' ' + (res.count || 0) + '건 · 합계 ' + money(res.totalAmount || 0) + '원 · ' + kLabel + ' · ' + cLabel + ' · ' + nLabel + ' (' + sLabel + ')';
+      var line = prefix + typeLabel + ' ' + (res.count || 0) + '건 · 총 ' + Math.max(0, totalQty) + '개 · 합계 ' + money(res.totalAmount || 0) + '원 · ' + kLabel + ' · ' + cLabel + ' · ' + nLabel + ' (' + sLabel + ')';
       if (res.truncated) line += ' · ' + (res.rows ? res.rows.length : (res.rowCount || 0)) + '건만 표시';
       els.waitStatus.textContent = line;
     }
