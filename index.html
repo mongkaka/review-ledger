@@ -138,6 +138,9 @@
     }
     .summary-pill .sum-last .pill-label { color: var(--muted); font-weight: 700; }
     .summary-pill .sum-last .pill-value { color: var(--muted); }
+    /* hidden 속성·hidden 클래스가 display: flex 를 이기도록 (지난주 줄 감주기) */
+    .summary-pill .sum-last[hidden],
+    .summary-pill .sum-last.hidden { display: none; }
     .summary-pill .pill-label { color: var(--primary); font-weight: 800; white-space: nowrap; }
     .summary-pill .pill-value { color: var(--text); white-space: nowrap; }
     .refresh-btn {
