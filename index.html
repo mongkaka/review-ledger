@@ -1067,6 +1067,7 @@
     var ACCOUNTS = ['sisiod', 'gos14789', 'karuno11', '양쪽(공통)'];
     var DEFAULT_ACCOUNT = 'sisiod';      /* 계정 기본값 — 칩은 이 값으로 시작한다 */
     var PREPAY_OPTIONS = ['원금만', '리뷰비만', '원금/리뷰비'];
+    var PREPAY_PRINCIPAL = '원금만';   /* 이 선입금이 걸린 건은 대기 목록 금액 합계에서 뺀다 */
     var SUBMIT_MARK = '리뷰제출';        /* 시트 J열 값 */
     var COMPLETE_MARK = '최종완료';      /* 시트 K열 값 */
 
@@ -2576,7 +2577,7 @@
       var counts = {
         count: base.count || 0,
         totalQty: base.totalQty || 0,
-        totalAmount: base.totalAmount || 0,
+        totalAmount: waitAmountTotal(),
         overdueCount: base.overdueCount || 0,
         truncated: !!base.truncated,
         rowCount: base.rowCount || 0,
@@ -2590,10 +2591,55 @@
         if (!it._waitHidden) continue;
         counts.count = Math.max(0, counts.count - 1);
         counts.totalQty = Math.max(0, counts.totalQty - qtyNumber(it.qty));
-        counts.totalAmount = Math.max(0, counts.totalAmount - (Number(it.amount) || 0));
         if (it.isOverdue) counts.overdueCount = Math.max(0, counts.overdueCount - 1);
       }
       return counts;
+    }
+
+    /* ── 대기 목록 금액 합계 ──
+     * 선입금(I열)이 '원금만' 인 건은 원금을 이미 받았으니 합계에서 뺀다.
+     * 카드·건수·수량 표시는 그대로 두고 금액만 이 기준으로 센다 (백엔드 searchWaitingRows 와 같다).
+     */
+    function waitAmountSkipped(it) {
+      return !!it && String(it.prepay == null ? '' : it.prepay).trim() === PREPAY_PRINCIPAL;
+    }
+
+    /* 화면에서 바뀐 만큼(처리해서 빠진 건 · 선입금을 '원금만' 으로 바꾼 건) 반영한 합계
+     *  · 잘리지 않은 목록 : 보이는 행 전체로 다시 계산 (서버가 원금만을 빼고 줬는지와 무관하게 같은 기준)
+     *  · 잘린 목록(200건 초과) : 보이지 않는 행이 있으니 조회 때 서버 합계를 기준으로 바뀐 만큼만 보정
+     */
+    function waitAmountTotal() {
+      var base = state.waitBase || {};
+      var total = 0;
+      var i, it;
+      if (!base.truncated) {
+        for (i = 0; i < state.waitItems.length; i++) {
+          it = state.waitItems[i];
+          if (it._waitHidden || waitAmountSkipped(it)) continue;
+          total += Number(it.amount) || 0;
+        }
+        return Math.max(0, total);
+      }
+      total = Number(base.totalAmount) || 0;
+      for (i = 0; i < state.waitItems.length; i++) {
+        it = state.waitItems[i];
+        var nowOn = !it._waitHidden && !waitAmountSkipped(it);
+        var wasOn = !!it._amountCounted;      /* 조회 때 합계에 들어 있던 건 */
+        if (nowOn === wasOn) continue;
+        total += (nowOn ? 1 : -1) * (Number(it.amount) || 0);
+      }
+      return Math.max(0, total);
+    }
+
+    /* 선입금이 바뀌면 같은 행의 대기 목록 사본과 상단 금액 합계를 바로 맞춘다 */
+    function syncWaitPrepay(row, value) {
+      if (!state.waitBase) return;
+      if (state.waitItems && state.waitItems.length) {
+        for (var i = 0; i < state.waitItems.length; i++) {
+          if (state.waitItems[i].row === row) state.waitItems[i].prepay = value;
+        }
+      }
+      renderWaitStatus(waitCounts());
     }
 
     function refreshWaitList() {
@@ -2664,6 +2710,7 @@
       it.prepay = next;                       // 화면 먼저
       paintBadges(card);
       paintPrepay(card);
+      syncWaitPrepay(it.row, next);
       card._task = 'prepay';
 
       callServer('setRowPrepay', [it.row, next], function (res) {
@@ -2672,6 +2719,7 @@
           it.prepay = prev;
           paintBadges(card);
           paintPrepay(card);
+          syncWaitPrepay(it.row, prev);
           showToast((res && res.message) ? res.message : '선입금을 저장하지 못했어요');
           return;
         }
@@ -2681,6 +2729,7 @@
         it.prepay = prev;
         paintBadges(card);
         paintPrepay(card);
+        syncWaitPrepay(it.row, prev);
         showToast('선입금을 저장하지 못했어요. 다시 눌러 주세요' +
           (err && err.message ? ' (' + err.message + ')' : ''));
       });
@@ -3219,6 +3268,9 @@
           }
 
           state.waitItems = res.rows || [];
+          for (var wi = 0; wi < state.waitItems.length; wi++) {
+            state.waitItems[wi]._amountCounted = !waitAmountSkipped(state.waitItems[wi]);
+          }
           state.waitBase = {
             count: res.count || 0,
             totalQty: waitTotalQtyOf(res),
@@ -3231,7 +3283,7 @@
             coupang: res.coupang || state.coupang,
             naver: res.naver || state.naver
           };
-          renderWaitStatus(res);
+          renderWaitStatus(waitCounts());
           renderCards(els.waitResults, sortWaitItems(state.waitItems), 'wait');
         },
         function (err) {
