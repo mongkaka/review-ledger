@@ -2597,11 +2597,19 @@
     }
 
     /* ── 대기 목록 금액 합계 ──
-     * 선입금(I열)이 '원금만' 인 건은 원금을 이미 받았으니 합계에서 뺀다.
+     * 입금대기에서 선입금(I열)이 '원금만' 인 건은 원금을 이미 받았으니 합계에서 뺀다.
      * 카드·건수·수량 표시는 그대로 두고 금액만 이 기준으로 센다 (백엔드 searchWaitingRows 와 같다).
+     * 리뷰대기는 백엔드와 같이 빼지 않는다 (상태별로 다른 기준).
      */
+    function waitAmountView() {
+      var base = state.waitBase || {};
+      return base.waitType || state.waitType;
+    }
+
     function waitAmountSkipped(it) {
-      return !!it && String(it.prepay == null ? '' : it.prepay).trim() === PREPAY_PRINCIPAL;
+      if (!it) return false;
+      if (waitAmountView() !== 'deposit') return false;
+      return String(it.prepay == null ? '' : it.prepay).trim() === PREPAY_PRINCIPAL;
     }
 
     /* 화면에서 바뀐 만큼(처리해서 빠진 건 · 선입금을 '원금만' 으로 바꾼 건) 반영한 합계
@@ -3268,9 +3276,6 @@
           }
 
           state.waitItems = res.rows || [];
-          for (var wi = 0; wi < state.waitItems.length; wi++) {
-            state.waitItems[wi]._amountCounted = !waitAmountSkipped(state.waitItems[wi]);
-          }
           state.waitBase = {
             count: res.count || 0,
             totalQty: waitTotalQtyOf(res),
@@ -3283,6 +3288,10 @@
             coupang: res.coupang || state.coupang,
             naver: res.naver || state.naver
           };
+          /* 조회 때 합계에 들어 있던 건인지 (잘린 목록에서 화면 변경분을 보정할 때 쓴다) */
+          for (var wi = 0; wi < state.waitItems.length; wi++) {
+            state.waitItems[wi]._amountCounted = !waitAmountSkipped(state.waitItems[wi]);
+          }
           renderWaitStatus(waitCounts());
           renderCards(els.waitResults, sortWaitItems(state.waitItems), 'wait');
         },
